@@ -12,7 +12,12 @@ export class MarkdownToHtmlPipe implements PipeTransform {
   transform(value: string): SafeHtml {
     if (!value) return '';
 
-    let html = value;
+    // Escape HTML first: the result is marked as trusted, so raw tags must never get through
+    let html = value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
 
     // Gras **texte**
     html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');

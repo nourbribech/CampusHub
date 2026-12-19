@@ -17,11 +17,13 @@ import tn.enicarthage.campushub.shared.service.UserService;
 import tn.enicarthage.campushub.shared.model.User;
 
 import java.util.List;
+import java.util.NoSuchElementException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1/reservations")
-@CrossOrigin(origins = "http://localhost:4200")
 @RequiredArgsConstructor
 @Slf4j
 public class ReservationController {
@@ -31,29 +33,23 @@ public class ReservationController {
     private final SalleService salleService;
 
     @GetMapping("/me")
-    public ResponseEntity<List<ReservationDto>> getMesReservations() {
+    public ResponseEntity<List<ReservationDto>> getMesReservations(@AuthenticationPrincipal User enseignant) {
         log.info("GET /api/v1/reservations/me");
-        User enseignant = userService.getUsersByRole(User.Role.ENSEIGNANT)
-                .stream().findFirst()
-                .orElseThrow(() -> new RuntimeException("Aucun enseignant trouvé"));
         List<Reservation> reservations = reservationService.getReservationsByEnseignant(enseignant.getId());
         return ResponseEntity.ok(reservations.stream().map(this::convertToDto).collect(Collectors.toList()));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ReservationDto> getReservationById(@PathVariable Long id) {
+    public ResponseEntity<ReservationDto> getReservationById(@PathVariable Long id, @AuthenticationPrincipal User current) {
         log.info("GET /api/v1/reservations/{}", id);
-        Reservation reservation = reservationService.getReservationById(id)
-                .orElseThrow(() -> new RuntimeException("Réservation non trouvée"));
+        Reservation reservation = ownedReservation(id, current);
         return ResponseEntity.ok(convertToDto(reservation));
     }
 
     @PostMapping
-    public ResponseEntity<ReservationDto> creerReservation(@RequestBody CreateReservationDto dto) {
+    public ResponseEntity<ReservationDto> creerReservation(@RequestBody CreateReservationDto dto,
+                                                           @AuthenticationPrincipal User enseignant) {
         log.info("POST /api/v1/reservations");
-        User enseignant = userService.getUsersByRole(User.Role.ENSEIGNANT)
-                .stream().findFirst()
-                .orElseThrow(() -> new RuntimeException("Enseignant non trouvé"));
         Salle salle = salleService.getSalleById(Long.parseLong(dto.getSalleId()))
                 .orElseThrow(() -> new RuntimeException("Salle non trouvée"));
         Reservation reservation = new Reservation();
@@ -69,23 +65,39 @@ public class ReservationController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> annulerReservation(@PathVariable Long id) {
+    public ResponseEntity<Void> annulerReservation(@PathVariable Long id, @AuthenticationPrincipal User current) {
         log.info("DELETE /api/v1/reservations/{}", id);
+        ownedReservation(id, current);
         reservationService.deleteReservation(id);
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<ReservationDto> modifierReservation(
-            @PathVariable Long id, @RequestBody CreateReservationDto dto) {
+            @PathVariable Long id, @RequestBody CreateReservationDto dto, @AuthenticationPrincipal User current) {
         log.info("PUT /api/v1/reservations/{}", id);
-        Reservation reservation = reservationService.getReservationById(id)
-                .orElseThrow(() -> new RuntimeException("Réservation non trouvée"));
+        Reservation existing = ownedReservation(id, current);
+        if (existing.getStatut() != Reservation.Statut.EN_ATTENTE) {
+            throw new IllegalArgumentException("Seule une réservation en attente peut être modifiée.");
+        }
+        // New object: mutating the managed entity would hide date changes from the conflict check
+        Reservation reservation = new Reservation();
         reservation.setDateDebut(dto.getDateDebut());
         reservation.setDateFin(dto.getDateFin());
         reservation.setMotif(dto.getMotif());
         reservation.setNombreParticipants(dto.getNombreParticipants());
         return ResponseEntity.ok(convertToDto(reservationService.updateReservation(id, reservation)));
+    }
+
+    /** The reservation, if it belongs to the current user (admins can see all). */
+    private Reservation ownedReservation(Long id, User current) {
+        Reservation reservation = reservationService.getReservationById(id)
+                .orElseThrow(() -> new NoSuchElementException("Réservation non trouvée"));
+        boolean admin = current.getRoles().contains(User.Role.ADMIN);
+        if (!admin && !reservation.getEnseignant().getId().equals(current.getId())) {
+            throw new AccessDeniedException("Cette réservation ne vous appartient pas.");
+        }
+        return reservation;
     }
 
     private ReservationDto convertToDto(Reservation reservation) {

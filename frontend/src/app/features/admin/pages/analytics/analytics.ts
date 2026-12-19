@@ -1,5 +1,14 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { AdminApiService } from '../../services/admin-api.service';
+import { timeAgo } from '../../shared/format';
+
+const ROLE_LABELS: Record<string, { label: string; color: string }> = {
+  ETUDIANT: { label: 'Étudiants', color: 'bg-blue-500' },
+  ENSEIGNANT: { label: 'Enseignants', color: 'bg-green-500' },
+  RESPONSABLE_CLUB: { label: 'Responsables clubs', color: 'bg-purple-500' },
+  ADMIN: { label: 'Admins', color: 'bg-red-500' },
+};
 
 @Component({
   selector: 'app-analytics',
@@ -7,35 +16,37 @@ import { CommonModule } from '@angular/common';
   imports: [CommonModule],
   templateUrl: './analytics.html'
 })
-export class Analytics {
-  stats = [
-    { label: 'Total utilisateurs', value: '1,248', change: '+12%', up: true, icon: '👥' },
-    { label: 'Événements ce mois', value: '34', change: '+8%', up: true, icon: '📅' },
-    { label: 'Taux de participation', value: '78%', change: '+5%', up: true, icon: '🎯' },
-    { label: 'Demandes traitées', value: '156', change: '-3%', up: false, icon: '📋' },
-  ];
+export class Analytics implements OnInit {
+  private api = inject(AdminApiService);
 
-  eventsByMonth = [
-    { month: 'Jan', count: 8, height: '40%' },
-    { month: 'Fév', count: 12, height: '60%' },
-    { month: 'Mar', count: 18, height: '90%' },
-    { month: 'Avr', count: 15, height: '75%' },
-    { month: 'Mai', count: 20, height: '100%' },
-    { month: 'Jun', count: 14, height: '70%' },
-  ];
+  // `change` is shown as a small badge next to each figure
+  stats: { label: string; value: string; change: string; up: boolean; icon: string }[] = [];
+  eventsByMonth: { month: string; count: number; height: string }[] = [];
+  usersByRole: { role: string; count: number; percentage: number; color: string }[] = [];
+  recentActivity: { action: string; detail: string; time: string; icon: string }[] = [];
+  error = '';
 
-  usersByRole = [
-    { role: 'Étudiants', count: 980, percentage: 78, color: 'bg-blue-500' },
-    { role: 'Enseignants', count: 145, percentage: 12, color: 'bg-green-500' },
-    { role: 'Clubs', count: 98, percentage: 8, color: 'bg-purple-500' },
-    { role: 'Admins', count: 25, percentage: 2, color: 'bg-red-500' },
-  ];
-
-  recentActivity = [
-    { action: 'Nouvel événement créé', detail: 'Hackathon IA — Club Robotique', time: 'Il y a 2h', icon: '📅' },
-    { action: 'Réservation approuvée', detail: 'Amphi A — Dr. Trabelsi', time: 'Il y a 3h', icon: '🏫' },
-    { action: 'Nouveau membre inscrit', detail: 'Ahmed Ben Ali — Étudiant', time: 'Il y a 5h', icon: '👤' },
-    { action: 'Demande traitée', detail: 'Certificat de scolarité — Leila Bouzid', time: 'Il y a 6h', icon: '📋' },
-    { action: 'Club approuvé', detail: 'Club Intelligence Artificielle', time: 'Il y a 1j', icon: '🎯' },
-  ];
+  ngOnInit(): void {
+    this.api.getAnalytics().subscribe({
+      next: a => {
+        this.stats = [
+          { label: 'Total utilisateurs', value: String(a.totalUsers), change: 'comptes', up: true, icon: '👥' },
+          { label: 'Événements', value: String(a.totalEvents), change: `${a.totalRegistrations} inscriptions`, up: true, icon: '📅' },
+          { label: 'Taux de remplissage', value: `${a.participationRate}%`, change: 'des places', up: a.participationRate >= 50, icon: '🎯' },
+          { label: 'Demandes traitées', value: String(a.demandesTraitees), change: `sur ${a.demandesTotal}`, up: a.demandesTraitees >= a.demandesTotal / 2, icon: '📋' },
+        ];
+        const max = Math.max(1, ...a.eventsByMonth.map(m => m.count));
+        this.eventsByMonth = a.eventsByMonth.map(m => ({ ...m, height: `${Math.max(4, Math.round(100 * m.count / max))}%` }));
+        const total = Math.max(1, a.totalUsers);
+        this.usersByRole = Object.entries(a.usersByRole).map(([role, count]) => ({
+          role: ROLE_LABELS[role]?.label ?? role,
+          color: ROLE_LABELS[role]?.color ?? 'bg-gray-500',
+          count,
+          percentage: Math.round(100 * count / total)
+        }));
+        this.recentActivity = a.recentActivity.map(r => ({ action: r.action, detail: r.detail, icon: r.icon, time: timeAgo(r.date) }));
+      },
+      error: () => this.error = 'Impossible de charger les statistiques.'
+    });
+  }
 }

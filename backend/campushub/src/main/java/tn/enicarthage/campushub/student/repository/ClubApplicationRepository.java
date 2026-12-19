@@ -11,4 +11,5 @@ public interface ClubApplicationRepository extends JpaRepository<ClubApplication
     List<ClubApplication> findByClubId(Long clubId);
     Optional<ClubApplication> findByStudentIdAndClubId(Long studentId, Long clubId);
     boolean existsByStudentIdAndClubId(Long studentId, Long clubId);
+
 }

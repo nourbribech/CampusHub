@@ -67,4 +67,7 @@ public class Reservation {
         APPROUVEE,
         REJETEE
     }
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User user;
 }

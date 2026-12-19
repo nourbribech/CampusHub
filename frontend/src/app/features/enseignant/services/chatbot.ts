@@ -35,7 +35,6 @@ export class Chatbot {
     private reservationService: ReservationService,
     private router: Router
   ) {
-    this.chargerSalles();
     this.envoyerMessageBot(
       "👋 Bonjour ! Je suis **Claude**, votre assistant virtuel ENICarthage.\n\n" +
       "Comment puis-je vous aider aujourd'hui ?",
@@ -48,7 +47,9 @@ export class Chatbot {
     );
   }
 
+  /** Rooms are fetched on first use, not in the constructor (the service can exist before login). */
   chargerSalles(): void {
+    if (this.salles.length > 0) return;
     this.reservationService.getSalles().subscribe({
       next: (salles) => {
         this.salles = salles;
@@ -57,6 +58,7 @@ export class Chatbot {
   }
 
   envoyerMessageUtilisateur(texte: string): void {
+    this.chargerSalles();
     const message: Message = {
       id: this.genererID(),
       texte,
@@ -569,6 +571,7 @@ export class Chatbot {
   }
 
   executerAction(action: Action): void {
+    this.chargerSalles();
     if (action.type === 'function') {
       switch (action.data) {
         case 'reserver':

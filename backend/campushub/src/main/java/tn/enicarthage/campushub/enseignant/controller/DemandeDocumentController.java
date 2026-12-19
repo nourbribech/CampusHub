@@ -13,11 +13,11 @@ import tn.enicarthage.campushub.enseignant.service.DemandeDocumentService;
 import tn.enicarthage.campushub.shared.service.UserService;
 
 import java.util.List;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1/demandes-documents")
-@CrossOrigin(origins = "http://localhost:4200")
 @RequiredArgsConstructor
 @Slf4j
 public class DemandeDocumentController {
@@ -33,23 +33,17 @@ public class DemandeDocumentController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<List<DemandeDocumentDto>> getMesDemandes() {
+    public ResponseEntity<List<DemandeDocumentDto>> getMesDemandes(@AuthenticationPrincipal User etudiant) {
         log.info("GET /api/v1/demandes-documents/me");
-        // Pour l'instant on récupère le premier étudiant
-        User etudiant = userService.getUsersByRole(User.Role.ETUDIANT).stream()
-                .findFirst()
-                .orElseThrow(() -> new RuntimeException("Étudiant non trouvé"));
 
         List<DemandeDocument> demandes = demandeDocumentService.getDemandesByEtudiant(etudiant.getId());
         return ResponseEntity.ok(demandes.stream().map(this::convertToDto).collect(Collectors.toList()));
     }
 
     @PostMapping
-    public ResponseEntity<DemandeDocumentDto> creerDemande(@RequestBody DemandeDocumentDto dto) {
+    public ResponseEntity<DemandeDocumentDto> creerDemande(@RequestBody DemandeDocumentDto dto,
+                                                           @AuthenticationPrincipal User etudiant) {
         log.info("POST /api/v1/demandes-documents");
-
-        User etudiant = userService.getUserById(Long.parseLong(dto.getDemandeurId()))
-                .orElseThrow(() -> new RuntimeException("Étudiant non trouvé"));
 
         DemandeDocument demande = new DemandeDocument();
         demande.setTypeDocument(DemandeDocument.TypeDocument.valueOf(dto.getTypeDocument()));

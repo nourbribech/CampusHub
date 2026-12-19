@@ -1,5 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { AdminApiService, AdminReservation } from '../../services/admin-api.service';
+import { formatDate, formatTime } from '../../shared/format';
+
+interface ReservationView { id: number; salle: string; demandeur: string; date: string; heure: string; motif: string; status: string; }
 
 @Component({
   selector: 'app-reservations',
@@ -7,13 +11,43 @@ import { CommonModule } from '@angular/common';
   imports: [CommonModule],
   templateUrl: './reservations.html'
 })
-export class Reservations {
-  reservations = [
-    { salle: 'Amphi A', demandeur: 'Dr. Trabelsi', date: '20 Avr 2025', heure: '09:00 - 11:00', motif: 'Cours magistral', status: 'EN_ATTENTE' },
-    { salle: 'Labo Info 2', demandeur: 'Club Robotique', date: '21 Avr 2025', heure: '14:00 - 17:00', motif: 'Atelier IA', status: 'APPROUVEE' },
-    { salle: 'Salle B12', demandeur: 'Dr. Mansour', date: '22 Avr 2025', heure: '10:00 - 12:00', motif: 'TD Réseaux', status: 'EN_ATTENTE' },
-  ];
+export class Reservations implements OnInit {
+  private api = inject(AdminApiService);
 
-  approuver(r: any): void { r.status = 'APPROUVEE'; }
-  rejeter(r: any): void { r.status = 'REJETEE'; }
+  reservations: ReservationView[] = [];
+  error = '';
+
+  ngOnInit(): void {
+    this.api.getReservations().subscribe({
+      next: list => this.reservations = list.map(r => this.toView(r)),
+      error: () => this.error = 'Impossible de charger les réservations.'
+    });
+  }
+
+  private toView(r: AdminReservation): ReservationView {
+    return {
+      id: r.id,
+      salle: r.salle?.nom ?? '—',
+      demandeur: r.enseignant ? `${r.enseignant.prenom} ${r.enseignant.nom}` : '—',
+      date: formatDate(r.dateDebut),
+      heure: `${formatTime(r.dateDebut)} - ${formatTime(r.dateFin)}`,
+      motif: r.motif,
+      status: r.statut
+    };
+  }
+
+  approuver(r: ReservationView): void {
+    this.api.approveReservation(r.id).subscribe({
+      next: () => r.status = 'APPROUVEE',
+      error: () => this.error = 'Action impossible.'
+    });
+  }
+
+  rejeter(r: ReservationView): void {
+    const commentaire = prompt('Motif du rejet ?') ?? '';
+    this.api.rejectReservation(r.id, commentaire).subscribe({
+      next: () => r.status = 'REJETEE',
+      error: () => this.error = 'Action impossible.'
+    });
+  }
 }

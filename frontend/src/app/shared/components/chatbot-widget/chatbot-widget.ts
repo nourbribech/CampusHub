@@ -1,15 +1,18 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, Injector } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { Chatbot, Message, Action } from '../../../features/enseignant/services/chatbot';
+import { Message, Action, Chatbot } from '../../../features/enseignant/services/chatbot';
+import { EtudiantChatbot } from '../../../features/etudiant/services/etudiant-chatbot.service';
+import { AuthService } from '../../../core/services/auth';
 import { MarkdownToHtmlPipe } from '../../pipes/markdown-to-html-pipe';
 
 @Component({
   selector: 'app-chatbot-widget',
   standalone: true,
   imports: [CommonModule, FormsModule, MarkdownToHtmlPipe],
+  providers: [EtudiantChatbot], // ✅ provide locally so it's not a singleton conflict
   templateUrl: './chatbot-widget.html',
   styleUrls: ['./chatbot-widget.scss']
 })
@@ -23,14 +26,31 @@ export class ChatbotWidget implements OnInit, OnDestroy {
   isTyping = false;
 
   private messagesSubscription?: Subscription;
+  private activeChatbot!: Chatbot | EtudiantChatbot;
 
   constructor(
-    public chatbotService: Chatbot,
+    private injector: Injector,
+    private authService: AuthService,
     private router: Router
-  ) { }
+  ) {}
 
   ngOnInit(): void {
-    this.messagesSubscription = this.chatbotService.messages$.subscribe({
+    this.selectChatbot();
+  }
+
+  /**
+   * Picks the chatbot for the current role. Chatbots are created lazily through the injector:
+   * the teacher one loads rooms from the API, which must not happen for logged-out users.
+   */
+  private selectChatbot(): void {
+    const roles = this.authService.currentUser?.roles ?? [];
+    const next = roles.includes('ENSEIGNANT')
+      ? this.injector.get(Chatbot)
+      : this.injector.get(EtudiantChatbot);
+    if (next === this.activeChatbot) return;
+    this.activeChatbot = next;
+    this.messagesSubscription?.unsubscribe();
+    this.messagesSubscription = this.activeChatbot.messages$.subscribe({
       next: (messages) => {
         this.messages = messages;
         setTimeout(() => this.scrollToBottom(), 100);
@@ -42,9 +62,14 @@ export class ChatbotWidget implements OnInit, OnDestroy {
     this.messagesSubscription?.unsubscribe();
   }
 
+  get isLoggedIn(): boolean {
+    return this.authService.isLoggedIn;
+  }
+
   toggleChat(): void {
     this.isOpen = !this.isOpen;
     if (this.isOpen) {
+      this.selectChatbot(); // the user may have logged in as another role since the page loaded
       this.isMinimized = false;
       setTimeout(() => this.scrollToBottom(), 100);
     }
@@ -60,8 +85,7 @@ export class ChatbotWidget implements OnInit, OnDestroy {
 
   envoyerMessage(): void {
     if (!this.messageInput.trim()) return;
-
-    this.chatbotService.envoyerMessageUtilisateur(this.messageInput);
+    this.activeChatbot.envoyerMessageUtilisateur(this.messageInput);
     this.messageInput = '';
     this.simulateTyping();
   }
@@ -71,22 +95,20 @@ export class ChatbotWidget implements OnInit, OnDestroy {
       this.router.navigate([action.data]);
       this.closeChat();
     } else if (action.type === 'function') {
-      this.chatbotService.executerAction(action);
+      this.activeChatbot.executerAction(action);
       this.simulateTyping();
     }
   }
 
   reinitialiser(): void {
     if (confirm('Voulez-vous vraiment réinitialiser la conversation ?')) {
-      this.chatbotService.reinitialiser();
+      this.activeChatbot.reinitialiser();
     }
   }
 
   private simulateTyping(): void {
     this.isTyping = true;
-    setTimeout(() => {
-      this.isTyping = false;
-    }, 1000);
+    setTimeout(() => { this.isTyping = false; }, 1000);
   }
 
   private scrollToBottom(): void {
@@ -95,9 +117,7 @@ export class ChatbotWidget implements OnInit, OnDestroy {
         this.messagesContainer.nativeElement.scrollTop =
           this.messagesContainer.nativeElement.scrollHeight;
       }
-    } catch (err) {
-      console.error('Erreur scroll:', err);
-    }
+    } catch (err) {}
   }
 
   onKeyPress(event: KeyboardEvent): void {

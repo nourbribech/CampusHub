@@ -27,8 +27,23 @@
                     class="px-4 py-2 text-gray-600 hover:text-gray-900 font-semibold transition">
                     ← Retour
                 </button>
+                <app-notification-bell></app-notification-bell>
+                <a [routerLink]="profileRoute" title="Mon profil"
+                    class="w-10 h-10 bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center text-white font-bold text-sm hover:opacity-90 transition">
+                    {{ initials }}
+                </a>
+                <button (click)="logout()" title="Se déconnecter"
+                    class="px-3 py-2 text-gray-500 hover:text-red-500 hover:bg-red-50 rounded-lg text-sm font-medium transition">
+                    Déconnexion
+                </button>
             </div>
         </div>
+
+        <!-- Menu enseignant -->
+        <nav *ngIf="isTeacher" class="flex flex-wrap gap-1 mb-4 -mx-2">
+            <a *ngFor="let l of teacherLinks" [routerLink]="l.route" routerLinkActive="bg-primary text-white"
+                class="px-3 py-1.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition">{{ l.label }}</a>
+        </nav>
 
         <!-- Titre de la page -->
         <div class="flex items-center justify-between">

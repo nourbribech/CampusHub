@@ -1,6 +1,10 @@
 package tn.enicarthage.campushub.enseignant.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -12,6 +16,7 @@ import java.util.List;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Salle {
 
     @Id
@@ -41,6 +46,9 @@ public class Salle {
     private String imageUrl;
 
     // Relations
+    @JsonIgnore
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     @OneToMany(mappedBy = "salle", cascade = CascadeType.ALL)
     private List<Reservation> reservations = new ArrayList<>();
 }

@@ -1,6 +1,11 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
+import { AdminApiService, AdminDemande } from '../../services/admin-api.service';
+import { formatDate } from '../../shared/format';
+
+interface RequestView { id: number; type: string; demandeur: string; detail: string; date: string; status: string; comment?: string; }
 
 @Component({
   selector: 'app-requests',
@@ -8,44 +13,72 @@ import { FormsModule } from '@angular/forms';
   imports: [CommonModule, FormsModule],
   templateUrl: './requests.html'
 })
-export class Requests {
+export class Requests implements OnInit {
+  private api = inject(AdminApiService);
+
   activeTab = 'tous';
   rejectComment = '';
   showRejectModal = false;
-  selectedRequest: any = null;
+  selectedRequest: RequestView | null = null;
+  requests: RequestView[] = [];
+  error = '';
 
-  requests = [
-    { id: 1, type: 'CERTIFICAT', demandeur: 'Ahmed Ben Ali', detail: 'Certificat de scolarité', date: '18 Avr 2025', status: 'EN_ATTENTE' },
-    { id: 2, type: 'REMBOURSEMENT', demandeur: 'Club Robotique', detail: 'Remboursement matériel 250 TND', date: '17 Avr 2025', status: 'EN_ATTENTE' },
-    { id: 3, type: 'CERTIFICAT', demandeur: 'Leila Bouzid', detail: 'Attestation de réussite', date: '16 Avr 2025', status: 'APPROUVE' },
-    { id: 4, type: 'MATERIEL', demandeur: 'Club Dev', detail: 'Demande projecteur + écran', date: '15 Avr 2025', status: 'REJETE' },
-    { id: 5, type: 'REMBOURSEMENT', demandeur: 'Sonia Trabelsi', detail: 'Remboursement déplacement 80 TND', date: '14 Avr 2025', status: 'EN_ATTENTE' },
-  ];
+  ngOnInit(): void {
+    // DemandeAdmin only stores the student id, so resolve names from the user list
+    forkJoin({ demandes: this.api.getDemandes(), users: this.api.getUsers() }).subscribe({
+      next: ({ demandes, users }) => {
+        const names = new Map(users.map(u => [u.id, `${u.prenom} ${u.nom}`]));
+        this.requests = demandes.map(d => this.toView(d, names));
+      },
+      error: () => this.error = 'Impossible de charger les demandes.'
+    });
+  }
+
+  private toView(d: AdminDemande, names: Map<number, string>): RequestView {
+    return {
+      id: d.id,
+      type: d.type,
+      demandeur: (d.studentId != null && names.get(d.studentId)) || '—',
+      detail: d.detail,
+      date: formatDate(d.submittedAt || d.createdAt),
+      status: d.statut,
+      comment: d.commentaireAdmin
+    };
+  }
 
   get filteredRequests() {
     if (this.activeTab === 'tous') return this.requests;
     return this.requests.filter(r => r.status === this.activeTab.toUpperCase());
   }
 
-  approuver(r: any): void { r.status = 'APPROUVE'; }
+  approuver(r: RequestView): void {
+    this.api.approveDemande(r.id).subscribe({
+      next: () => r.status = 'APPROUVE',
+      error: () => this.error = 'Action impossible.'
+    });
+  }
 
-  openRejectModal(r: any): void {
+  openRejectModal(r: RequestView): void {
     this.selectedRequest = r;
     this.showRejectModal = true;
     this.rejectComment = '';
   }
 
   confirmerRejet(): void {
-    if (this.selectedRequest) {
-      this.selectedRequest.status = 'REJETE';
-      this.selectedRequest.comment = this.rejectComment;
+    const r = this.selectedRequest;
+    if (r) {
+      const comment = this.rejectComment;
+      this.api.rejectDemande(r.id, comment).subscribe({
+        next: () => { r.status = 'REJETE'; r.comment = comment; },
+        error: () => this.error = 'Action impossible.'
+      });
     }
     this.showRejectModal = false;
     this.selectedRequest = null;
   }
 
   getTypeIcon(type: string): string {
-    const icons: any = { 'CERTIFICAT': '📜', 'REMBOURSEMENT': '💰', 'MATERIEL': '🖥️' };
+    const icons: any = { 'CERTIFICAT': '📜', 'REMBOURSEMENT': '💰', 'MATERIEL': '🖥️', 'RESERVATION_SALLE': '🏫' };
     return icons[type] || '📋';
   }
 

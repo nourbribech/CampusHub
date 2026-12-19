@@ -49,7 +49,7 @@
         <h2 class="text-3xl font-bold text-gray-900 mb-2">Bon retour ! 👋</h2>
         <p class="text-gray-500 text-sm">
           Pas encore de compte ?
-          <a href="#" class="text-secondary font-medium hover:underline">Contactez l'administration</a>
+          <a routerLink="/auth/register" class="text-secondary font-medium hover:underline">Créer un compte étudiant</a>
         </p>
       </div>
 
@@ -103,19 +103,6 @@
             {{ loading ? 'Connexion...' : 'Se connecter' }}
           </button>
         </div>
-
-        <!-- Divider -->
-        <div class="flex items-center gap-4 py-2">
-          <div class="flex-1 h-px bg-gray-200"></div>
-          <span class="text-gray-400 text-xs">ou</span>
-          <div class="flex-1 h-px bg-gray-200"></div>
-        </div>
-
-        <!-- SSO Button -->
-        <button type="button"
-          class="w-full border-2 border-gray-200 text-gray-700 font-medium py-3.5 rounded-xl hover:border-primary hover:text-primary transition-all duration-200 flex items-center justify-center gap-2 text-sm">
-          <span>🏛️</span> Connexion via SSO ENICarthage
-        </button>
 
         <!-- Forgot password -->
         <div class="text-center pt-2">

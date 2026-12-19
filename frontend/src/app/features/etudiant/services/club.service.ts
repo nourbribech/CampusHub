@@ -21,8 +21,12 @@ export class ClubService {
   }
 
   applyToClub(clubId: number, motivation: string): Observable<string> {
-    return this.http.post<string>(`${this.apiUrl}/${clubId}/apply`, { motivation });
-  }
+  return this.http.post(
+    `${this.apiUrl}/${clubId}/apply`,
+    { motivation },
+    { responseType: 'text' }  // ✅ backend returns plain string
+  );
+}
 
   getMyApplications(): Observable<ClubApplication[]> {
     return this.http.get<ClubApplication[]>(`${this.apiUrl}/my-applications`);
@@ -32,4 +36,19 @@ export class ClubService {
   getApplicationsForMyClub(clubId: number): Observable<ClubApplication[]> {
     return this.http.get<ClubApplication[]>(`${this.apiUrl}/${clubId}/applications`);
   }
+  withdrawApplication(clubId: number): Observable<string> {
+  return this.http.delete(
+    `${this.apiUrl}/${clubId}/apply`,
+    { responseType: 'text' }
+  );
+}
+getMyClub(): Observable<Club> {
+  return this.http.get<Club>(`${this.apiUrl}/my-club`);
+}
+
+reviewApplication(applicationId: number, decision: string): Observable<ClubApplication> {
+  return this.http.patch<ClubApplication>(
+    `${this.apiUrl}/applications/${applicationId}?decision=${decision}`, {}
+  );
+}
 }
