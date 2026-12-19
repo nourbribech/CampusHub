@@ -1,0 +1,81 @@
+<div class="min-h-screen flex">
+
+  <!-- Left Panel -->
+  <div class="hidden lg:flex w-1/2 bg-primary flex-col justify-between p-12 relative overflow-hidden">
+    <div class="absolute inset-0 overflow-hidden">
+      <div class="absolute top-20 left-10 w-64 h-64 border border-white opacity-10 rounded-3xl rotate-12"></div>
+      <div class="absolute top-40 left-32 w-48 h-48 border border-white opacity-10 rounded-3xl rotate-45"></div>
+      <div class="absolute bottom-40 right-10 w-72 h-72 border border-white opacity-10 rounded-3xl -rotate-12"></div>
+    </div>
+    <div class="relative z-10">
+      <div class="w-12 h-12 bg-white bg-opacity-20 rounded-2xl flex items-center justify-center mb-12">
+        <span class="text-white text-2xl font-bold">✦</span>
+      </div>
+    </div>
+    <div class="relative z-10">
+      <h1 class="text-white text-5xl font-bold leading-tight mb-6">
+        Rejoignez<br>CampusHub 🎓
+      </h1>
+      <p class="text-blue-200 text-lg leading-relaxed max-w-sm">
+        Créez votre compte étudiant pour rejoindre des clubs, vous inscrire aux événements et suivre vos demandes.
+      </p>
+    </div>
+    <div class="relative z-10">
+      <p class="text-blue-300 text-sm">© 2026 ENICarthage. Tous droits réservés.</p>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="w-full lg:w-1/2 flex items-center justify-center p-8 bg-white">
+    <div class="w-full max-w-md">
+      <div class="mb-8">
+        <h2 class="text-3xl font-bold text-gray-900 mb-2">Créer un compte</h2>
+        <p class="text-gray-500 text-sm">
+          Déjà inscrit ?
+          <a routerLink="/auth/login" class="text-secondary font-medium hover:underline">Se connecter</a>
+        </p>
+      </div>
+
+      <div *ngIf="errorMsg" class="mb-6 bg-red-50 border border-red-200 text-red-600 rounded-xl px-4 py-3 text-sm">⚠️ {{ errorMsg }}</div>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-5">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <input formControlName="prenom" type="text" placeholder="Prénom" class="w-full px-0 py-3 border-0 border-b-2 border-gray-200 focus:border-primary focus:outline-none transition-colors text-gray-800 text-sm placeholder-gray-400 bg-transparent" />
+            <p *ngIf="invalid('prenom')" class="text-red-500 text-xs mt-1">Obligatoire</p>
+          </div>
+          <div>
+            <input formControlName="nom" type="text" placeholder="Nom" class="w-full px-0 py-3 border-0 border-b-2 border-gray-200 focus:border-primary focus:outline-none transition-colors text-gray-800 text-sm placeholder-gray-400 bg-transparent" />
+            <p *ngIf="invalid('nom')" class="text-red-500 text-xs mt-1">Obligatoire</p>
+          </div>
+        </div>
+        <div>
+          <input formControlName="email" type="email" placeholder="Email institutionnel" class="w-full px-0 py-3 border-0 border-b-2 border-gray-200 focus:border-primary focus:outline-none transition-colors text-gray-800 text-sm placeholder-gray-400 bg-transparent" />
+          <p *ngIf="invalid('email')" class="text-red-500 text-xs mt-1">Email invalide</p>
+        </div>
+        <div>
+          <select formControlName="departement" class="w-full px-0 py-3 border-0 border-b-2 border-gray-200 focus:border-primary focus:outline-none transition-colors text-gray-800 text-sm placeholder-gray-400 bg-transparent">
+            <option value="">Département</option>
+            <option *ngFor="let d of departements" [value]="d">{{ d }}</option>
+          </select>
+        </div>
+        <div>
+          <input formControlName="password" type="password" placeholder="Mot de passe (8 caractères min.)" class="w-full px-0 py-3 border-0 border-b-2 border-gray-200 focus:border-primary focus:outline-none transition-colors text-gray-800 text-sm placeholder-gray-400 bg-transparent" />
+          <p *ngIf="invalid('password')" class="text-red-500 text-xs mt-1">Minimum 8 caractères</p>
+        </div>
+        <div>
+          <input formControlName="confirm" type="password" placeholder="Confirmer le mot de passe" class="w-full px-0 py-3 border-0 border-b-2 border-gray-200 focus:border-primary focus:outline-none transition-colors text-gray-800 text-sm placeholder-gray-400 bg-transparent" />
+          <p *ngIf="form.errors?.['mismatch'] && form.get('confirm')?.touched" class="text-red-500 text-xs mt-1">Les mots de passe ne correspondent pas</p>
+        </div>
+        <div class="pt-2">
+          <button type="submit" [disabled]="form.invalid || loading" class="w-full bg-primary text-white font-semibold py-3.5 rounded-xl hover:bg-blue-800 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm">
+            <span *ngIf="loading" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            {{ loading ? 'Création...' : 'Créer mon compte' }}
+          </button>
+        </div>
+        <p class="text-xs text-gray-400 text-center">Les comptes enseignant et administrateur sont créés par l'administration.</p>
+      </form>
+    </div>
+  </div>
+
+</div>

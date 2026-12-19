@@ -1,6 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { AdminApiService } from '../../services/admin-api.service';
+import { formatDate } from '../../shared/format';
+
+interface NotifView { titre: string; message: string; cible: string; date: string; lu: number; }
 
 @Component({
   selector: 'app-notifications',
@@ -8,35 +12,43 @@ import { FormsModule } from '@angular/forms';
   imports: [CommonModule, FormsModule],
   templateUrl: './notifications.html'
 })
-export class Notifications {
+export class Notifications implements OnInit {
+  private api = inject(AdminApiService);
+
   message = '';
   titre = '';
   cible = 'TOUS';
   sent = false;
   loading = false;
+  error = '';
+  historique: NotifView[] = [];
 
-  historique = [
-    { titre: 'Rappel inscription', message: 'N\'oubliez pas de vous inscrire aux événements', cible: 'ETUDIANTS', date: '17 Avr 2025', lu: 245 },
-    { titre: 'Maintenance plateforme', message: 'La plateforme sera en maintenance ce samedi', cible: 'TOUS', date: '15 Avr 2025', lu: 512 },
-    { titre: 'Nouveaux clubs disponibles', message: 'De nouveaux clubs sont ouverts aux inscriptions', cible: 'ETUDIANTS', date: '10 Avr 2025', lu: 380 },
-  ];
+  ngOnInit(): void {
+    this.api.getNotifications().subscribe({
+      next: list => this.historique = list.map(n => ({
+        titre: n.titre, message: n.message, cible: n.cible, date: formatDate(n.createdAt), lu: n.destinataires
+      })),
+      error: () => this.error = 'Impossible de charger l\'historique.'
+    });
+  }
 
   envoyer(): void {
     if (!this.titre || !this.message) return;
     this.loading = true;
-    setTimeout(() => {
-      this.loading = false;
-      this.sent = true;
-      this.historique.unshift({
-        titre: this.titre,
-        message: this.message,
-        cible: this.cible,
-        date: 'Aujourd\'hui',
-        lu: 0
-      });
-      this.titre = '';
-      this.message = '';
-      setTimeout(() => this.sent = false, 3000);
-    }, 1500);
+    this.error = '';
+    this.api.sendNotification(this.titre, this.message, this.cible).subscribe({
+      next: n => {
+        this.loading = false;
+        this.sent = true;
+        this.historique.unshift({ titre: n.titre, message: n.message, cible: n.cible, date: formatDate(n.createdAt), lu: n.destinataires });
+        this.titre = '';
+        this.message = '';
+        setTimeout(() => this.sent = false, 3000);
+      },
+      error: err => {
+        this.loading = false;
+        this.error = err.error?.message || 'Envoi impossible.';
+      }
+    });
   }
 }

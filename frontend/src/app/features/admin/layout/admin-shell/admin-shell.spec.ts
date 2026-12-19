@@ -1,23 +1,18 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { AdminShellComponent } from './admin-shell';
 
-import { AdminShell } from './admin-shell';
-
-describe('AdminShell', () => {
-  let component: AdminShell;
-  let fixture: ComponentFixture<AdminShell>;
-
-  beforeEach(async () => {
+describe('AdminShellComponent', () => {
+  it('should create and render', async () => {
     await TestBed.configureTestingModule({
-      imports: [AdminShell]
-    })
-    .compileComponents();
+      imports: [AdminShellComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+    }).compileComponents();
 
-    fixture = TestBed.createComponent(AdminShell);
-    component = fixture.componentInstance;
+    const fixture = TestBed.createComponent(AdminShellComponent);
     fixture.detectChanges();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 });

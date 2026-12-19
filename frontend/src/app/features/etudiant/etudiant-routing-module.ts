@@ -16,7 +16,8 @@ const routes: Routes = [
   { path: 'mes-demandes', component: MesDemandesComponent },
   { path: 'mon-club',     component: MonClubComponent },
   { path: 'soumettre-evenement', component: SoumettreEvenementComponent },
-  { path: 'mes-evenements', component: MesEvenementsComponent }
+  { path: 'mes-evenements', component: MesEvenementsComponent },
+  { path: 'profil', loadComponent: () => import('../../shared/pages/profile/profile-page').then(m => m.ProfilePage) }
 ];
 
 @NgModule({

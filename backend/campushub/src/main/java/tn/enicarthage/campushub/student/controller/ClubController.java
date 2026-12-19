@@ -72,13 +72,4 @@ public class ClubController {
     public ResponseEntity<Club> getMyClub() {
         return ResponseEntity.ok(clubService.getMyClub());
     }
-    @GetMapping("/debug-auth")
-    public ResponseEntity<?> debugAuth(Authentication authentication) {
-        if (authentication == null) return ResponseEntity.ok("No authentication");
-        return ResponseEntity.ok(Map.of(
-                "name", authentication.getName(),
-                "authorities", authentication.getAuthorities().toString(),
-                "class", authentication.getClass().getSimpleName()
-        ));
-    }
 }

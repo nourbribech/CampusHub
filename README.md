@@ -1,19 +1,22 @@
 # CampusHub — ENICarthage
 
 Campus management platform with three spaces: **Étudiant** (clubs, events, requests),
-**Enseignant** (room booking, calendar) and **Admin** (validation of everything).
+**Enseignant** (room booking, calendar, events, administrative requests) and **Admin**
+(users, validation of everything, notifications, analytics).
 
 | Part | Path | Stack |
 |------|------|-------|
-| Backend | `backend/campushub` | Spring Boot 3.2, Java 17, Spring Security + JWT, JPA, PostgreSQL (Neon) |
+| Backend | `backend/campushub` | Spring Boot 3.2, Java 17, Spring Security + JWT, JPA, PostgreSQL (Neon) / H2 for dev & tests |
 | Frontend | `frontend` | Angular 21, Tailwind |
 
 ## Running locally
 
+### Option A — in-memory database (safe, recommended for development)
+
 ```bash
-# backend → http://localhost:8081
+# backend → http://localhost:8081, fresh seeded H2 database on every start
 cd backend/campushub
-./mvnw spring-boot:run
+./mvnw spring-boot:run -Dspring-boot.run.profiles=h2
 
 # frontend → http://localhost:4200 (proxies /api to :8081 via proxy.conf.json)
 cd frontend
@@ -21,84 +24,132 @@ npm install
 npm start
 ```
 
-> ⚠️ `spring.jpa.hibernate.ddl-auto=create` — **every backend start drops and recreates
-> the whole (shared) Neon database**, then `DataInitializer` reseeds it. Switch to `update`
-> once the schema is stable, or point to a local PostgreSQL for development.
+The `h2` profile (`application-h2.properties`) needs no database and no secrets, and
+touches nothing shared.
 
-Seed accounts are created by `config/DataInitializer.java` (1 admin, 4 teachers,
-students, and club leaders with `ETUDIANT + RESPONSABLE_CLUB`).
+### Option B — PostgreSQL / Neon
+
+`src/main/resources/application.properties` is git-ignored. Copy
+`application.properties.example` to it and fill in the values (or export `DB_URL`,
+`DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`), then run `./mvnw spring-boot:run`.
+
+> ⚠️ The current local `application.properties` uses `spring.jpa.hibernate.ddl-auto=create`:
+> **every backend start drops and recreates the whole shared Neon database.** Switch it to
+> `update`. `DataInitializer` only seeds when the users table is empty, so you don't need
+> to reseed.
+
+### Demo accounts (seeded by `config/DataInitializer.java`)
+
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | `admin@enicarthage.tn` | `admin123` |
+| Enseignant | `jean.dupont@`, `sarra.bensalah@`, `sophie.martin@`, `karim.gharbi@enicarthage.tn` | `enseignant123` |
+| Étudiant (some are club leaders) | `ahmed.benali@`, `nour.trabelsi@`, `omar.jaziri@`, `yassine.msaada@`, `rim.ferchichi@`, `mehdi.karoui@`, `salma.belhaj@`, `rami.ayari@enicarthage.tn` | `etudiant123` |
+| Étudiant + 2nd role | `lina.sfar@enicarthage.tn` | `multi123` |
+
+New students can also sign up at `/auth/register`.
+
+### Tests
+
+```bash
+cd backend/campushub && ./mvnw test        # 14 tests, H2, security + main flows
+cd frontend && npx ng test --watch=false   # 49 tests (42 files)
+```
 
 ## Status
 
-### ✅ Working
+### ✅ Working (automated tests, plus a manual run-through on the H2 backend)
 
-- **Auth** — `POST /api/v1/auth/login` returns a JWT + user; frontend stores it, the
-  interceptor adds `Authorization: Bearer …`, and login redirects by role
-  (admin → `/admin`, teacher → `/enseignant`, else `/etudiant`).
-- **Role-based API security** — `/admin/**` ADMIN, `/salles/**` ENSEIGNANT,
-  `/clubs|events|requests|student/**` ETUDIANT or RESPONSABLE_CLUB.
-- **Étudiant space** — dashboard, browse active clubs + apply / withdraw, my applications,
-  approved events + register / unregister, my registrations, admin requests
-  (submit + list), chatbot widget.
-- **Responsable de club** — "Mon club" page (review applications), submit an event for
-  validation, "Mes événements" (list / cancel / delete).
-- **Enseignant space** — dashboard, room list + availability search, create / edit /
-  cancel reservations, my reservations, calendar.
-- **Admin space** — dashboard (live stats + pending events), users (list, search,
-  delete), event validation, room-reservation validation, clubs (approve / suspend),
-  administrative requests (approve / reject with comment). All backed by
-  `/api/v1/admin/**`.
-- Both projects build: `./mvnw compile` and `ng build` pass. (Status above is from code
-  review + builds; it was not click-tested against a running backend, because starting
-  the backend wipes the shared database — see the warning above.)
+- **Auth** — login (JWT), **registration** (always gets the `ETUDIANT` role; 409 if the
+  email exists), **forgot / reset password** (1-hour token), logout, redirect by role.
+  An expired or invalid token returns 401 and logs the user out.
+- **Role-based security, API and UI** — every `/api/v1/**` route is restricted by role
+  (`SecurityConfig`). The UI has `AdminGuard` and a `RoleGuard` for `/enseignant` and
+  `/etudiant`; a user with the wrong role is sent back to their own home page.
+- **Ownership** — teachers only see, edit and cancel their own reservations, events and
+  requests. Student endpoints act on the logged-in student (before, anyone could read any
+  student's data by changing the id in the URL).
+- **Errors** — `GlobalExceptionHandler` returns JSON `{status, error, message}` with
+  400 / 401 / 403 / 404 / 409 instead of 500 everywhere.
+- **Étudiant space** — dashboard, clubs (apply / withdraw), my applications, events
+  (register / unregister), my registrations, admin requests, chatbot, profile page.
+- **Responsable de club** — "Mon club" (review applications), submit / cancel / delete events.
+- **Enseignant space**:
+  - Dashboard showing the logged-in teacher.
+  - Room booking with an overlap check; back-to-back bookings are allowed.
+  - My reservations, editable while still pending.
+  - Calendar.
+  - **Events** — a teacher proposes one, it stays pending, and only the admin can approve it.
+  - **Administrative requests** — work certificate, payslip, leave, teaching material.
+  - Profile and chatbot.
+- **Admin space**:
+  - Dashboard.
+  - Users: **add, edit, delete**. Deleting also cleans up the user's reservations,
+    requests, applications and registrations.
+  - Validation of events, reservations, clubs and requests.
+  - **Create club** — its head gets the `RESPONSABLE_CLUB` role.
+  - **Notifications** — send to everyone, students, teachers or club leaders; they show in
+    each user's header bell.
+  - **Analytics** with live figures, and **profile**.
+- **Profile for everyone** — `GET/PUT /api/v1/profile`, change password.
 
-### 🔧 Fixed in this pass
+### 🔧 Fixed in the latest pass
 
-- **Admin space was unreachable** — `/admin` had no route in `app.routes.ts`, so admins
-  were bounced back to the login page. Now routed behind `AuthGuard` + `AdminGuard`.
-- **Admin pages showed hard-coded mock data** — dashboard, users, events, reservations,
-  clubs and requests now call the real admin API (`features/admin/services/admin-api.service.ts`).
-- **Password hashes leaked** — `GET /admin/users` serialized the full `User` entity,
-  including the BCrypt `password`. It is now `@JsonIgnore`d (plus Spring-Security getters).
-- **`GET /admin/reservations` would fail** — lazy Hibernate proxies (`salle`,
-  `enseignant`) and the `Salle ↔ Reservation` cycle broke JSON (and Lombok
-  `toString`/`hashCode`). Fixed with `@JsonIgnoreProperties` / `@JsonIgnore` / excludes.
-- **Expired or malformed JWT → HTTP 500** — the filter now ignores bad tokens and the
-  API answers **401**, which is what the frontend interceptor expects to log the user out
-  (before, unauthenticated calls returned 403 and the user stayed "logged in").
-- `/error` is permitted, so real errors are no longer masked as 403.
-- Removed duplicate `WebConfig` CORS mapping that lacked `PATCH` (would block
-  `PATCH` calls such as cancelling an event); CORS lives only in `SecurityConfig` now.
-- `User.roles` lost its default with `@Builder` → added `@Builder.Default`.
-- Teacher reservation service used an absolute `http://localhost:8081` URL; now relative
-  so it goes through the dev proxy like the rest of the app.
-- Guard spec files referenced non-existent `authGuard` / `adminGuard` functions.
-- **Repo hygiene** — removed the stale duplicate backend at the repo root (`src/`,
-  `pom.xml`, `mvnw`, `.mvn`; the real one is `backend/campushub`), and untracked log
-  files, `backend/out` class files and `.idea`. `.gitignore` updated.
+- The frontend was **zoneless by accident**. Angular 21 is zoneless by default even with
+  zone.js loaded, so pages that set HTTP results without calling `detectChanges()` never
+  refreshed (the admin dashboard stayed on "—"). `provideZoneChangeDetection` is now enabled.
+- **Endless reload loop on the login page:**
+  - The teacher chatbot was created for everyone and called `/api/v1/salles` without a token.
+  - That 401 made the interceptor log out, which reloaded the page, which started over.
+  - Now the chatbot only shows for logged-in students and teachers and loads rooms lazily.
+    The interceptor only logs out when a token was actually sent.
+- Teacher endpoints (`/reservations/me`, creating reservations and document requests) used
+  "the first teacher in the database" instead of the logged-in user.
+- Editing a reservation could skip the room-conflict check.
+- A teacher could approve their own event, and any teacher could delete any event.
+- Debug endpoints removed (`/api/test/hello`, `/api/v1/clubs/debug-auth`).
+- `MarkdownToHtmlPipe` marked chatbot text as trusted HTML without escaping it (XSS). It
+  is now escaped first.
+- All `environment*.ts` use the relative `/api/v1` (the prod file had a placeholder URL).
+- Earlier pass:
+  - The admin area had no route, and its pages showed mock data.
+  - The API returned password hashes.
+  - Lazy Hibernate proxies crashed JSON serialization.
+  - A bad JWT returned 500.
+  - A stale duplicate backend at the repo root was removed, and logs and build output were untracked.
 
-### ❌ Not working / missing
+### Teammates' branches
 
-- **Registration** — `RegisterRequest` DTO exists but there is no `/auth/register`
-  endpoint and no sign-up page. Accounts only come from the seeder.
-- **Forgot password** — the page exists, no backend behind it.
-- **Admin: Notifications, Analytics, Profile** — still static mock data (no backend API).
-- **Admin: add / edit user, create club** — no backend endpoints, buttons removed.
-- **Admin requests show the student name** by cross-referencing the user list;
-  `DemandeAdmin` only stores `studentId` (no relation).
-- **Role checks in the UI** — only `/admin` has a role guard; a student can open
-  `/enseignant` URLs (the API still refuses with 403).
-- **Teacher document requests** (`/api/v1/demandes-documents`) and teacher events
-  (`/api/v1/evenements`) exist in the backend but have no frontend page.
-- **Deleting a user** fails if they own reservations / events (FK constraints, no cascade).
-- **Errors** — backend throws `RuntimeException` for "not found" etc. → HTTP 500; there is
-  no `@ControllerAdvice` to map them to 404/400.
-- **Tests** — no backend tests; frontend `*.spec.ts` are CLI stubs.
-- Debug endpoints still exposed: `GET /api/test/hello`, `GET /api/v1/clubs/debug-auth`.
-- Production `environment.prod.ts` points to a placeholder URL.
+All branches were checked against `sync-all`:
 
-### 🔐 Security to-do
+| Branch | Result |
+|--------|--------|
+| `main`, `emna-feature`, `feature-enseignant`, `student` | already fully contained in `sync-all` |
+| `yassmin-backend` | **Merged** (`c69290e`). It used the old root `src/` layout, so its profile API (`ProfileController`) and teacher request types were ported into `backend/campushub`. |
+| `yassmin-frontend` | Only older versions of files already in `sync-all`; nothing new. |
+| `master` | 2 commits of an early, separate `com.enicar` auth prototype. Superseded, **not merged**. |
 
-- `application.properties` contains the **database password and JWT secret in clear**
-  and they are in git history. Rotate the Neon password + JWT secret and load them
-  from environment variables (`${DB_PASSWORD}`, `${JWT_SECRET}`).
+### ❌ Still missing / limitations
+
+- **No email sending** — no SMTP server is configured. The password-reset link is written to
+  the backend log (`Lien de réinitialisation …`) instead of being emailed.
+- Teacher **document requests** (`/api/v1/demandes-documents`) can be submitted and
+  approved through the API. The admin UI, however, only lists *admin requests*
+  (`DemandeAdmin`), not `DemandeDocument`s.
+- Notifications are stored and targeted by role, but "read" state is kept per browser
+  (localStorage), not on the server.
+- `DemandeAdmin` stores only `studentId` (no JPA relation); the admin page looks up names
+  in the user list.
+- Production deployment is not set up. The frontend expects to be served with `/api`
+  proxied to the backend.
+
+### 🔐 Security to-do (important)
+
+- `application.properties` **is in `.gitignore`** (`backend/campushub/.gitignore`) and is no
+  longer tracked.
+- **But it was committed earlier.** Those commits are still in the history of `main`,
+  `emna-feature`, `student` and `yassmin-backend` on GitHub, and the Neon database
+  password and JWT secret in that history are still the ones in use.
+- **Rotate the Neon password and the JWT secret now.** Keep them out of git by using
+  `application.properties.example` and environment variables.
+- Rewriting history (`git filter-repo`) is optional once they are rotated.

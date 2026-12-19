@@ -4,6 +4,9 @@
       <h2 class="text-2xl font-bold text-primary">Gestion des Clubs</h2>
       <p class="text-gray-400 text-sm mt-1">Gérez les clubs et associations</p>
     </div>
+    <button (click)="openCreate()" class="bg-primary text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-blue-800 transition">
+      + Nouveau club
+    </button>
   </div>
 
   <p *ngIf="error" class="bg-red-50 text-red-600 text-sm px-4 py-3 rounded-xl">{{ error }}</p>
@@ -30,6 +33,24 @@
           class="flex-1 bg-red-50 text-red-500 text-xs py-2 rounded-lg hover:bg-red-100 transition font-medium">
           Suspendre
         </button>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="showForm" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 space-y-4">
+      <h3 class="text-lg font-bold text-gray-800">Nouveau club</h3>
+      <p *ngIf="formError" class="bg-red-50 text-red-600 text-sm px-4 py-2 rounded-xl">{{ formError }}</p>
+      <input [(ngModel)]="form.nom" placeholder="Nom du club" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
+      <input [(ngModel)]="form.categorie" placeholder="Catégorie (Tech, Sport, Culture...)" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
+      <textarea [(ngModel)]="form.description" rows="3" placeholder="Description" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"></textarea>
+      <select [(ngModel)]="form.headId" class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary bg-white">
+        <option [ngValue]="null">Responsable (optionnel)</option>
+        <option *ngFor="let s of students" [ngValue]="s.id">{{ s.prenom }} {{ s.nom }} — {{ s.email }}</option>
+      </select>
+      <div class="flex gap-3 pt-2">
+        <button (click)="showForm = false" class="flex-1 bg-gray-100 text-gray-600 py-3 rounded-xl text-sm font-medium hover:bg-gray-200 transition">Annuler</button>
+        <button (click)="create()" [disabled]="!form.nom" class="flex-1 bg-primary text-white py-3 rounded-xl text-sm font-medium hover:bg-blue-800 transition disabled:opacity-50">Créer</button>
       </div>
     </div>
   </div>

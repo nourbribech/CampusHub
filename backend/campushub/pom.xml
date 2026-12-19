@@ -81,6 +81,13 @@
         </dependency>
 
         <!-- PostgreSQL Driver -->
+        <!-- In-memory DB for tests and the "h2" dev profile (never touches the shared Neon DB) -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>2.3.232</version>
+            <scope>runtime</scope>
+        </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>

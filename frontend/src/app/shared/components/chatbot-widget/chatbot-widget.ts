@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, Injector } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -29,21 +29,27 @@ export class ChatbotWidget implements OnInit, OnDestroy {
   private activeChatbot!: Chatbot | EtudiantChatbot;
 
   constructor(
-    private enseignantChatbot: Chatbot,
-    private etudiantChatbot: EtudiantChatbot,
+    private injector: Injector,
     private authService: AuthService,
     private router: Router
   ) {}
 
   ngOnInit(): void {
-    // ✅ pick chatbot based on role
-    const roles = this.authService.currentUser?.roles ?? [];
-    if (roles.includes('ETUDIANT') || roles.includes('RESPONSABLE_CLUB')) {
-      this.activeChatbot = this.etudiantChatbot;
-    } else {
-      this.activeChatbot = this.enseignantChatbot;
-    }
+    this.selectChatbot();
+  }
 
+  /**
+   * Picks the chatbot for the current role. Chatbots are created lazily through the injector:
+   * the teacher one loads rooms from the API, which must not happen for logged-out users.
+   */
+  private selectChatbot(): void {
+    const roles = this.authService.currentUser?.roles ?? [];
+    const next = roles.includes('ENSEIGNANT')
+      ? this.injector.get(Chatbot)
+      : this.injector.get(EtudiantChatbot);
+    if (next === this.activeChatbot) return;
+    this.activeChatbot = next;
+    this.messagesSubscription?.unsubscribe();
     this.messagesSubscription = this.activeChatbot.messages$.subscribe({
       next: (messages) => {
         this.messages = messages;
@@ -63,6 +69,7 @@ export class ChatbotWidget implements OnInit, OnDestroy {
   toggleChat(): void {
     this.isOpen = !this.isOpen;
     if (this.isOpen) {
+      this.selectChatbot(); // the user may have logged in as another role since the page loaded
       this.isMinimized = false;
       setTimeout(() => this.scrollToBottom(), 100);
     }

@@ -1,13 +1,14 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { AdminApiService, AdminClub } from '../../services/admin-api.service';
+import { FormsModule } from '@angular/forms';
+import { AdminApiService, AdminClub, AdminUser, ClubForm } from '../../services/admin-api.service';
 
 interface ClubView { id: number; nom: string; responsable: string; membres: number; status: string; categorie: string; }
 
 @Component({
   selector: 'app-clubs',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './clubs.html'
 })
 export class Clubs implements OnInit {
@@ -15,6 +16,29 @@ export class Clubs implements OnInit {
 
   clubs: ClubView[] = [];
   error = '';
+
+  showForm = false;
+  form: ClubForm = { nom: '', description: '', categorie: '', headId: null };
+  students: AdminUser[] = [];
+  formError = '';
+
+  openCreate(): void {
+    this.form = { nom: '', description: '', categorie: '', headId: null };
+    this.formError = '';
+    this.showForm = true;
+    if (this.students.length === 0) {
+      this.api.getUsers().subscribe(users =>
+        this.students = users.filter(u => u.roles.includes('ETUDIANT')));
+    }
+  }
+
+  create(): void {
+    this.formError = '';
+    this.api.createClub(this.form).subscribe({
+      next: c => { this.clubs = [...this.clubs, this.toView(c)]; this.showForm = false; },
+      error: err => this.formError = err.error?.message || 'Création impossible.'
+    });
+  }
 
   ngOnInit(): void {
     this.api.getClubs().subscribe({

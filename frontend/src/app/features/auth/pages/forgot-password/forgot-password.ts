@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
+import { AuthService } from '../../../../core/services/auth';
 
 @Component({
   selector: 'app-forgot-password',
@@ -12,6 +13,8 @@ import { RouterModule, Router } from '@angular/router';
 export class ForgotPasswordComponent {
   private fb = inject(FormBuilder);
   private router = inject(Router);
+  private auth = inject(AuthService);
+  errorMsg = '';
 
   form: FormGroup;
   loading = false;
@@ -26,10 +29,11 @@ export class ForgotPasswordComponent {
   onSubmit(): void {
     if (this.form.invalid) return;
     this.loading = true;
-    setTimeout(() => {
-      this.loading = false;
-      this.submitted = true;
-    }, 1500);
+    this.errorMsg = '';
+    this.auth.forgotPassword(this.form.value.email).subscribe({
+      next: () => { this.loading = false; this.submitted = true; },
+      error: () => { this.loading = false; this.errorMsg = 'Le serveur est injoignable. Réessayez plus tard.'; }
+    });
   }
 
   backToLogin(): void {

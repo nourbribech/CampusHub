@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { AppNotification } from '../../../core/services/profile.service';
 
 export interface AdminStats {
   totalUsers: number;
@@ -18,6 +19,7 @@ export interface AdminUser {
   email: string;
   roles: string[];
   departement?: string;
+  telephone?: string;
 }
 
 export interface AdminEvent {
@@ -66,6 +68,35 @@ export interface AdminDemande {
   createdAt?: string;
 }
 
+export interface UserForm {
+  nom: string;
+  prenom: string;
+  email: string;
+  password?: string;
+  roles: string[];
+  departement?: string;
+  telephone?: string;
+}
+
+export interface ClubForm {
+  nom: string;
+  description?: string;
+  categorie?: string;
+  headId?: number | null;
+}
+
+export interface AdminAnalytics {
+  totalUsers: number;
+  totalEvents: number;
+  totalRegistrations: number;
+  participationRate: number;
+  demandesTraitees: number;
+  demandesTotal: number;
+  eventsByMonth: { month: string; count: number }[];
+  usersByRole: Record<string, number>;
+  recentActivity: { date: string; icon: string; action: string; detail: string }[];
+}
+
 /** Talks to the Spring Boot AdminController (/api/v1/admin, ADMIN role only). */
 @Injectable({ providedIn: 'root' })
 export class AdminApiService {
@@ -78,6 +109,30 @@ export class AdminApiService {
 
   getUsers(): Observable<AdminUser[]> {
     return this.http.get<AdminUser[]>(`${this.base}/users`);
+  }
+
+  createUser(form: UserForm): Observable<AdminUser> {
+    return this.http.post<AdminUser>(`${this.base}/users`, form);
+  }
+
+  updateUser(id: number, form: UserForm): Observable<AdminUser> {
+    return this.http.put<AdminUser>(`${this.base}/users/${id}`, form);
+  }
+
+  createClub(form: ClubForm): Observable<AdminClub> {
+    return this.http.post<AdminClub>(`${this.base}/clubs`, form);
+  }
+
+  getAnalytics(): Observable<AdminAnalytics> {
+    return this.http.get<AdminAnalytics>(`${this.base}/analytics`);
+  }
+
+  getNotifications(): Observable<AppNotification[]> {
+    return this.http.get<AppNotification[]>(`${this.base}/notifications`);
+  }
+
+  sendNotification(titre: string, message: string, cible: string): Observable<AppNotification> {
+    return this.http.post<AppNotification>(`${this.base}/notifications`, { titre, message, cible });
   }
 
   deleteUser(id: number): Observable<void> {

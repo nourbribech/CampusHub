@@ -19,4 +19,9 @@ export class AppComponent {
   get isLoggedIn(): boolean {
     return this.authService.isLoggedIn;
   }
+
+  /** The assistant is for students and teachers, once logged in. */
+  get showChatbot(): boolean {
+    return this.authService.hasRole('ETUDIANT', 'RESPONSABLE_CLUB', 'ENSEIGNANT') && !this.authService.isAdmin;
+  }
 }

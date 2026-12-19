@@ -1,23 +1,18 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { EventsValidation } from './events-validation';
 
 describe('EventsValidation', () => {
-  let component: EventsValidation;
-  let fixture: ComponentFixture<EventsValidation>;
-
-  beforeEach(async () => {
+  it('should create and render', async () => {
     await TestBed.configureTestingModule({
-      imports: [EventsValidation]
-    })
-    .compileComponents();
+      imports: [EventsValidation],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+    }).compileComponents();
 
-    fixture = TestBed.createComponent(EventsValidation);
-    component = fixture.componentInstance;
+    const fixture = TestBed.createComponent(EventsValidation);
     fixture.detectChanges();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 });

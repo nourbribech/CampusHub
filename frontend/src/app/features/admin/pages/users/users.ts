@@ -1,7 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AdminApiService, AdminUser } from '../../services/admin-api.service';
+import { AdminApiService, AdminUser, UserForm } from '../../services/admin-api.service';
 
 @Component({
   selector: 'app-users',
@@ -34,11 +34,63 @@ export class Users implements OnInit {
     });
   }
 
+  readonly allRoles = ['ETUDIANT', 'RESPONSABLE_CLUB', 'ENSEIGNANT', 'ADMIN'];
+  showForm = false;
+  editing: AdminUser | null = null;
+  form: UserForm = this.emptyForm();
+  formError = '';
+  saving = false;
+
+  private emptyForm(): UserForm {
+    return { nom: '', prenom: '', email: '', password: '', roles: ['ETUDIANT'], departement: '', telephone: '' };
+  }
+
+  openCreate(): void {
+    this.editing = null;
+    this.form = this.emptyForm();
+    this.formError = '';
+    this.showForm = true;
+  }
+
+  openEdit(user: AdminUser): void {
+    this.editing = user;
+    this.form = { nom: user.nom, prenom: user.prenom, email: user.email, password: '',
+      roles: [...user.roles], departement: user.departement ?? '', telephone: user.telephone ?? '' };
+    this.formError = '';
+    this.showForm = true;
+  }
+
+  toggleRole(role: string): void {
+    this.form.roles = this.form.roles.includes(role)
+      ? this.form.roles.filter(r => r !== role)
+      : [...this.form.roles, role];
+  }
+
+  save(): void {
+    this.saving = true;
+    this.formError = '';
+    const req = this.editing
+      ? this.api.updateUser(this.editing.id, this.form)
+      : this.api.createUser(this.form);
+    req.subscribe({
+      next: saved => {
+        this.saving = false;
+        this.showForm = false;
+        if (this.editing) this.users = this.users.map(u => u.id === saved.id ? saved : u);
+        else this.users = [...this.users, saved];
+      },
+      error: err => {
+        this.saving = false;
+        this.formError = err.error?.message || 'Enregistrement impossible.';
+      }
+    });
+  }
+
   supprimer(user: AdminUser): void {
     if (!confirm(`Supprimer ${user.prenom} ${user.nom} ?`)) return;
     this.api.deleteUser(user.id).subscribe({
       next: () => this.users = this.users.filter(u => u.id !== user.id),
-      error: () => this.error = 'Suppression impossible (cet utilisateur a peut-être des données liées).'
+      error: err => this.error = err.error?.message || 'Suppression impossible.'
     });
   }
 

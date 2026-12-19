@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { AuthService } from '../../../../core/services/auth';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { ReservationService, Reservation } from '../../services/reservation';
@@ -16,8 +17,9 @@ export class DashboardComponent implements OnInit {
   prochaineReservation?: Reservation;
   nombreReservationsActives = 0;
   loading = true;
-  userName = 'Jean Dupont';
-  userRole = 'Enseignant - Département Informatique';
+  private auth = inject(AuthService);
+  userName = `${this.auth.currentUser?.prenom ?? ''} ${this.auth.currentUser?.nom ?? ''}`.trim();
+  userRole = 'Enseignant' + (this.auth.currentUser?.departement ? ` - Département ${this.auth.currentUser.departement}` : '');
 
   constructor(private reservationService: ReservationService) { }
 

@@ -1,23 +1,19 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { SoumettreEvenementComponent } from './soumettre-evenement';
+import { EtudiantModule } from '../../etudiant-module';
 
-import { SoumettreEvenement } from './soumettre-evenement';
-
-describe('SoumettreEvenement', () => {
-  let component: SoumettreEvenement;
-  let fixture: ComponentFixture<SoumettreEvenement>;
-
-  beforeEach(async () => {
+describe('SoumettreEvenementComponent', () => {
+  it('should create and render', async () => {
     await TestBed.configureTestingModule({
-      imports: [SoumettreEvenement]
-    })
-    .compileComponents();
+      imports: [EtudiantModule],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+    }).compileComponents();
 
-    fixture = TestBed.createComponent(SoumettreEvenement);
-    component = fixture.componentInstance;
+    const fixture = TestBed.createComponent(SoumettreEvenementComponent);
     fixture.detectChanges();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 });

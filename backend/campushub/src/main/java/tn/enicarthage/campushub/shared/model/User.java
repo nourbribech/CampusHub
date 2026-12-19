@@ -100,4 +100,13 @@ public class User implements UserDetails {
     }
     @Column(name = "telephone")
     private String telephone;
+
+    // Password reset (forgot-password flow)
+    @JsonIgnore
+    @Column(name = "reset_token")
+    private String resetToken;
+
+    @JsonIgnore
+    @Column(name = "reset_token_expiry")
+    private LocalDateTime resetTokenExpiry;
 }

@@ -26,6 +26,21 @@ const routes: Routes = [
     path: 'calendrier',
     loadComponent: () => import('./pages/calendrier/calendrier')
       .then(m => m.Calendrier)
+  },
+  {
+    path: 'evenements',
+    loadComponent: () => import('./pages/evenements/evenements')
+      .then(m => m.Evenements)
+  },
+  {
+    path: 'demandes',
+    loadComponent: () => import('./pages/demandes/demandes')
+      .then(m => m.Demandes)
+  },
+  {
+    path: 'profil',
+    loadComponent: () => import('../../shared/pages/profile/profile-page')
+      .then(m => m.ProfilePage)
   }
 ];
 

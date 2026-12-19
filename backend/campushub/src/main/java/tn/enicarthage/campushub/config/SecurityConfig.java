@@ -50,6 +50,12 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/**", "/error").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/enseignant/**", "/api/v1/salles/**").hasRole("ENSEIGNANT")
+                        .requestMatchers("/api/v1/reservations/**").hasAnyRole("ENSEIGNANT", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/evenements/**").authenticated()
+                        .requestMatchers("/api/v1/evenements/**").hasAnyRole("ENSEIGNANT", "ADMIN")
+                        // listing everyone's document requests and changing their status is an admin job
+                        .requestMatchers(HttpMethod.GET, "/api/v1/demandes-documents").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/demandes-documents/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/requests/**").hasAnyRole("ETUDIANT", "RESPONSABLE_CLUB", "ENSEIGNANT")
                         .requestMatchers(
                                 "/api/v1/clubs/**",

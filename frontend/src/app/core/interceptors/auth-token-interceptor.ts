@@ -20,7 +20,9 @@ export const authTokenInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: HttpErrorResponse) => {
       // ✅ 401 only — token expired or missing
       // 403 = valid token but wrong role, don't logout
-      if (error.status === 401) {
+      // Only when we sent a token (= session expired). Logging out without one would reload
+      // the login page, which could loop if something on that page calls the API.
+      if (error.status === 401 && token) {
         authService.logout();
       }
       return throwError(() => error);

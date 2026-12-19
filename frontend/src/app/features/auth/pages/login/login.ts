@@ -32,12 +32,7 @@ export class LoginComponent {
     this.loading = true;
     this.errorMsg = '';
     this.authService.login(this.loginForm.value).subscribe({
-      next: (res) => {
-        const roles = res.user.roles;
-        if (roles.includes('ADMIN')) this.router.navigate(['/admin/dashboard']);
-        else if (roles.includes('ENSEIGNANT')) this.router.navigate(['/enseignant/dashboard']);
-        else this.router.navigate(['/etudiant/dashboard']);
-      },
+      next: () => this.router.navigateByUrl(this.authService.homeUrl()),
       error: (err) => {
         this.errorMsg = err.error?.message || 'Email ou mot de passe incorrect.';
         this.loading = false;

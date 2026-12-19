@@ -1,23 +1,19 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { MonClubComponent } from './mon-club';
+import { EtudiantModule } from '../../etudiant-module';
 
-import { MonClub } from './mon-club';
-
-describe('MonClub', () => {
-  let component: MonClub;
-  let fixture: ComponentFixture<MonClub>;
-
-  beforeEach(async () => {
+describe('MonClubComponent', () => {
+  it('should create and render', async () => {
     await TestBed.configureTestingModule({
-      imports: [MonClub]
-    })
-    .compileComponents();
+      imports: [EtudiantModule],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+    }).compileComponents();
 
-    fixture = TestBed.createComponent(MonClub);
-    component = fixture.componentInstance;
+    const fixture = TestBed.createComponent(MonClubComponent);
     fixture.detectChanges();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 });

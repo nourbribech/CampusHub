@@ -1,0 +1,58 @@
+<div class="min-h-screen bg-gray-50">
+  <app-header titre="Événements 🎓" sousTitre="Événements du campus et ceux que vous organisez">
+    <button (click)="showForm = true; formError = ''"
+      class="bg-gradient-to-r from-primary to-secondary text-white px-6 py-3 rounded-lg font-semibold hover:shadow-lg transition">
+      ➕ Proposer un événement
+    </button>
+  </app-header>
+
+  <div class="p-8 space-y-6">
+    <p *ngIf="error" class="bg-red-50 text-red-600 rounded-xl px-4 py-3 text-sm">{{ error }}</p>
+
+    <div class="flex gap-2 bg-gray-100 p-1 rounded-xl w-fit">
+      <button (click)="tab = 'a-venir'" [class]="tab === 'a-venir' ? 'bg-white text-primary shadow-sm font-semibold' : 'text-gray-500'" class="px-4 py-2 rounded-lg text-sm transition">À venir ({{ upcoming.length }})</button>
+      <button (click)="tab = 'mine'" [class]="tab === 'mine' ? 'bg-white text-primary shadow-sm font-semibold' : 'text-gray-500'" class="px-4 py-2 rounded-lg text-sm transition">Mes événements ({{ mine.length }})</button>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div *ngFor="let e of (tab === 'a-venir' ? upcoming : mine)" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex flex-col">
+        <div class="flex items-start justify-between gap-2 mb-2">
+          <h3 class="font-bold text-gray-800">{{ e.titre }}</h3>
+          <span [class]="'text-xs font-medium px-2.5 py-1 rounded-full whitespace-nowrap ' + statusClass(e.statut)">{{ e.statut }}</span>
+        </div>
+        <p class="text-sm text-gray-500 flex-1">{{ e.description }}</p>
+        <p class="text-sm text-gray-600 mt-3">📅 {{ e.dateDebut | date:'dd/MM/yyyy HH:mm' }} → {{ e.dateFin | date:'HH:mm' }}</p>
+        <p *ngIf="e.lieu" class="text-sm text-gray-600">📍 {{ e.lieu }}</p>
+        <p *ngIf="e.nbParticipantsMax" class="text-sm text-gray-600">👥 {{ e.nbParticipantsMax }} places</p>
+        <div *ngIf="tab === 'mine'" class="flex gap-2 pt-4 mt-4 border-t border-gray-100">
+          <button *ngIf="e.statut === 'EN_ATTENTE' || e.statut === 'OUVERT'" (click)="cancel(e)" class="flex-1 bg-gray-50 text-gray-600 text-xs py-2 rounded-lg hover:bg-gray-100 transition">Annuler</button>
+          <button (click)="remove(e)" class="flex-1 bg-red-50 text-red-500 text-xs py-2 rounded-lg hover:bg-red-100 transition">Supprimer</button>
+        </div>
+      </div>
+    </div>
+    <p *ngIf="(tab === 'a-venir' ? upcoming : mine).length === 0" class="text-gray-400 text-sm">Aucun événement.</p>
+  </div>
+
+  <div *ngIf="showForm" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 space-y-4">
+      <h3 class="text-lg font-bold text-gray-800">Proposer un événement</h3>
+      <p class="text-xs text-gray-400">Il sera visible par les étudiants après validation par l'administration.</p>
+      <p *ngIf="formError" class="bg-red-50 text-red-600 text-sm px-4 py-2 rounded-xl">{{ formError }}</p>
+      <input [(ngModel)]="form.titre" placeholder="Titre" class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
+      <textarea [(ngModel)]="form.description" rows="3" placeholder="Description" class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"></textarea>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="text-xs text-gray-500">Début<input [(ngModel)]="form.dateDebut" type="datetime-local" class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary mt-1" /></label>
+        <label class="text-xs text-gray-500">Fin<input [(ngModel)]="form.dateFin" type="datetime-local" class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary mt-1" /></label>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <input [(ngModel)]="form.lieu" placeholder="Lieu" class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
+        <input [(ngModel)]="form.nbParticipantsMax" type="number" min="1" placeholder="Places max" class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary" />
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button (click)="showForm = false" class="flex-1 bg-gray-100 text-gray-600 py-3 rounded-xl text-sm font-medium hover:bg-gray-200 transition">Annuler</button>
+        <button (click)="create()" [disabled]="!form.titre || !form.dateDebut || !form.dateFin"
+          class="flex-1 bg-primary text-white py-3 rounded-xl text-sm font-medium hover:bg-blue-800 transition disabled:opacity-50">Envoyer</button>
+      </div>
+    </div>
+  </div>
+</div>
