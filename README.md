@@ -38,6 +38,23 @@ touches nothing shared.
 > `update`. `DataInitializer` only seeds when the users table is empty, so you don't need
 > to reseed.
 
+### Email (password reset)
+
+Password-reset links are emailed through SMTP (`shared/service/MailService.java`). Set these
+in `application.properties` or as environment variables (see `application.properties.example`):
+
+| Property | Env variable | Example |
+|----------|--------------|---------|
+| `spring.mail.host` | `MAIL_HOST` | `smtp.gmail.com` or `sandbox.smtp.mailtrap.io` |
+| `spring.mail.port` | `MAIL_PORT` | `587` |
+| `spring.mail.username` / `password` | `MAIL_USERNAME` / `MAIL_PASSWORD` | Gmail address + an **App Password** |
+| `app.mail.from` | `MAIL_FROM` | `CampusHub <you@gmail.com>` |
+
+Without `spring.mail.host` (e.g. the `h2` profile) nothing is sent: the email, including the
+link, is written to the backend log, so the flow still works locally. Emails are sent in the
+background and SMTP errors are only logged, so `/auth/forgot-password` always answers the
+same way whether or not the account exists.
+
 ### Demo accounts (seeded by `config/DataInitializer.java`)
 
 | Role | Email | Password |
@@ -52,7 +69,7 @@ New students can also sign up at `/auth/register`.
 ### Tests
 
 ```bash
-cd backend/campushub && ./mvnw test        # 14 tests, H2, security + main flows
+cd backend/campushub && ./mvnw test        # 16 tests, H2, security + main flows
 cd frontend && npx ng test --watch=false   # 49 tests (42 files)
 ```
 
@@ -61,7 +78,8 @@ cd frontend && npx ng test --watch=false   # 49 tests (42 files)
 ### ✅ Working (automated tests, plus a manual run-through on the H2 backend)
 
 - **Auth** — login (JWT), **registration** (always gets the `ETUDIANT` role; 409 if the
-  email exists), **forgot / reset password** (1-hour token), logout, redirect by role.
+  email exists), **forgot / reset password** (emailed link, 1-hour single-use token),
+  logout, redirect by role.
   An expired or invalid token returns 401 and logs the user out.
 - **Role-based security, API and UI** — every `/api/v1/**` route is restricted by role
   (`SecurityConfig`). The UI has `AdminGuard` and a `RoleGuard` for `/enseignant` and
@@ -131,8 +149,6 @@ All branches were checked against `sync-all`:
 
 ### ❌ Still missing / limitations
 
-- **No email sending** — no SMTP server is configured. The password-reset link is written to
-  the backend log (`Lien de réinitialisation …`) instead of being emailed.
 - Teacher **document requests** (`/api/v1/demandes-documents`) can be submitted and
   approved through the API. The admin UI, however, only lists *admin requests*
   (`DemandeAdmin`), not `DemandeDocument`s.

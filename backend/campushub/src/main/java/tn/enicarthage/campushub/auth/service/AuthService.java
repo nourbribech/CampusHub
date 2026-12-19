@@ -13,6 +13,7 @@ import tn.enicarthage.campushub.auth.dto.UserDto;
 import tn.enicarthage.campushub.auth.security.JwtService;
 import tn.enicarthage.campushub.shared.model.User;
 import tn.enicarthage.campushub.shared.repository.UserRepository;
+import tn.enicarthage.campushub.shared.service.MailService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -36,6 +37,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final MailService mailService;
 
     @Value("${app.frontend-url:http://localhost:4200}")
     private String frontendUrl;
@@ -76,9 +78,8 @@ public class AuthService {
             user.setResetToken(UUID.randomUUID().toString());
             user.setResetTokenExpiry(LocalDateTime.now().plusHours(1));
             userRepository.save(user);
-            // No mail server is configured: the link is written to the server log.
-            log.info("Password reset link for {}: {}/auth/reset-password?token={}",
-                    user.getEmail(), frontendUrl, user.getResetToken());
+            mailService.sendPasswordReset(user.getEmail(), user.getPrenom(),
+                    frontendUrl + "/auth/reset-password?token=" + user.getResetToken());
         });
     }
 
