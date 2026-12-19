@@ -7,6 +7,8 @@ import { AuthService } from '../services/auth';
 export class AuthGuard implements CanActivate {
   constructor(private auth: AuthService, private router: Router) { }
   canActivate(): boolean {
+    console.log('🛡️ Guard called, isLoggedIn:', this.auth.isLoggedIn,
+      'user:', this.auth.currentUser);
     if (this.auth.isLoggedIn) return true;
     this.router.navigate(['/auth/login']);
     return false;

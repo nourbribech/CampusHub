@@ -1,5 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { AdminApiService, AdminClub } from '../../services/admin-api.service';
+
+interface ClubView { id: number; nom: string; responsable: string; membres: number; status: string; categorie: string; }
 
 @Component({
   selector: 'app-clubs',
@@ -7,17 +10,43 @@ import { CommonModule } from '@angular/common';
   imports: [CommonModule],
   templateUrl: './clubs.html'
 })
-export class Clubs {
-  clubs = [
-    { nom: 'Club Robotique', responsable: 'Karim Mansour', membres: 45, status: 'ACTIF', categorie: 'Technologie' },
-    { nom: 'Club Entrepreneuriat', responsable: 'Sonia Trabelsi', membres: 32, status: 'ACTIF', categorie: 'Business' },
-    { nom: 'Club Dev', responsable: 'Ahmed Ben Ali', membres: 28, status: 'ACTIF', categorie: 'Technologie' },
-    { nom: 'Club IA', responsable: 'Leila Bouzid', membres: 15, status: 'EN_ATTENTE', categorie: 'Technologie' },
-    { nom: 'Club Arts', responsable: 'Mohamed Sassi', membres: 20, status: 'ACTIF', categorie: 'Culture' },
-  ];
+export class Clubs implements OnInit {
+  private api = inject(AdminApiService);
 
-  approuver(club: any): void { club.status = 'ACTIF'; }
-  suspendre(club: any): void { club.status = 'SUSPENDU'; }
+  clubs: ClubView[] = [];
+  error = '';
+
+  ngOnInit(): void {
+    this.api.getClubs().subscribe({
+      next: clubs => this.clubs = clubs.map(c => this.toView(c)),
+      error: () => this.error = 'Impossible de charger les clubs.'
+    });
+  }
+
+  private toView(c: AdminClub): ClubView {
+    return {
+      id: c.id,
+      nom: c.nom,
+      responsable: c.responsable || '—',
+      membres: c.nombreMembres ?? 0,
+      status: c.statut,
+      categorie: c.categorie || '—'
+    };
+  }
+
+  approuver(club: ClubView): void {
+    this.api.approveClub(club.id).subscribe({
+      next: c => club.status = c.statut,
+      error: () => this.error = 'Action impossible.'
+    });
+  }
+
+  suspendre(club: ClubView): void {
+    this.api.suspendClub(club.id).subscribe({
+      next: c => club.status = c.statut,
+      error: () => this.error = 'Action impossible.'
+    });
+  }
 
   getStatusClass(status: string): string {
     const classes: any = {

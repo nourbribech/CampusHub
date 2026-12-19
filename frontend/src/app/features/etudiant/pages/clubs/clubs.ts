@@ -1,6 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ClubService } from '../../services/club.service';
 import { Club, ClubApplication } from '../../../../core/models';
+
 @Component({
   selector: 'app-clubs',
   templateUrl: './clubs.html',
@@ -11,8 +12,9 @@ export class ClubsComponent implements OnInit {
   clubs: Club[] = [];
   myApplications: ClubApplication[] = [];
   loading = true;
+  expandedClubId: number | null = null; // ✅ tracks which candidature dropdown is open
 
-  constructor(private clubService: ClubService) {}
+  constructor(private clubService: ClubService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     this.loadClubs();
@@ -21,46 +23,84 @@ export class ClubsComponent implements OnInit {
 
   private loadClubs(): void {
     this.clubService.getActiveClubs().subscribe({
-      next: (data) => this.clubs = data,
-      error: (err) => console.error(err),
-      complete: () => this.loading = false
+      next: (data) => { this.clubs = data; },
+      error: (err) => { console.error(err); this.loading = false; this.cdr.detectChanges(); },
+      complete: () => { this.loading = false; this.cdr.detectChanges(); }
     });
   }
 
   private loadMyApplications(): void {
     this.clubService.getMyApplications().subscribe({
-      next: (data) => this.myApplications = data,
+      next: (data) => { this.myApplications = data; this.cdr.detectChanges(); },
       error: (err) => console.error(err)
     });
   }
 
   applyToClub(clubId: number, motivation: string): void {
+    if (!motivation.trim()) {
+      alert('Veuillez écrire votre motivation avant de candidater.');
+      return;
+    }
     this.clubService.applyToClub(clubId, motivation).subscribe({
       next: (msg) => {
         alert(msg);
         this.loadMyApplications();
+        this.cdr.detectChanges();
       },
       error: (err) => alert('Erreur: ' + (err.error?.message || 'Impossible de candidater'))
     });
   }
+
+  withdrawApplication(clubId: number): void {
+    if (!confirm('Retirer votre candidature pour ce club ?')) return;
+    this.clubService.withdrawApplication(clubId).subscribe({
+      next: () => {
+        this.expandedClubId = null;
+        this.loadMyApplications();
+        this.cdr.detectChanges();
+      },
+      error: (err) => alert('Erreur: ' + (err.error?.message || 'Impossible de retirer la candidature'))
+    });
+  }
+
+  toggleDropdown(clubId: number): void {
+    this.expandedClubId = this.expandedClubId === clubId ? null : clubId;
+  }
+
+  getApplication(clubId: number): ClubApplication | undefined {
+    return this.myApplications.find(a => a.clubId === clubId);
+  }
+
   hasApplied(clubId: number): boolean {
-  return this.myApplications.some(a => a.clubId === clubId);
-}
-getApplicationStatusClass(clubId: number): string {
-  const app = this.myApplications.find(a => a.clubId === clubId);
-  const map: Record<string, string> = {
-    APPROUVE: 'bg-green-100 text-green-700',
-    REFUSE: 'bg-red-100 text-red-700',
-    EN_ATTENTE: 'bg-yellow-100 text-yellow-700'
-  };
-  return app ?( map[app.statut] ??'' ): '';
-}
-getApplicationStatusLabel(clubId: number): string {
-  const app = this.myApplications.find(a => a.clubId === clubId);
-  const map: Record<string, string> = { ACCEPTED: '✅ Accepté', REJECTED: '❌ Rejeté', PENDING: '⏳ En attente' };
-  return app ? ( map[app.statut] ??'' ) : '';
-}
-getAcceptedCount(): number {
-  return this.myApplications.filter(app => app.statut === 'APPROUVE').length;
-}
+    return this.myApplications.some(a => a.clubId === clubId);
+  }
+
+  getApplicationStatusClass(clubId: number): string {
+    const app = this.getApplication(clubId);
+    const map: Record<string, string> = {
+      'ACCEPTED': 'bg-green-100 text-green-700',
+      'REJECTED': 'bg-red-100 text-red-700',
+      'PENDING':  'bg-yellow-100 text-yellow-700'
+    };
+    return app ? (map[app.status] ?? '') : '';
+  }
+
+  getApplicationStatusLabel(clubId: number): string {
+    const app = this.getApplication(clubId);
+    const map: Record<string, string> = {
+      'ACCEPTED': '✅ Accepté',
+      'REJECTED': '❌ Rejeté',
+      'PENDING':  '⏳ En attente'
+    };
+    return app ? (map[app.status] ?? '') : '';
+  }
+
+  getAcceptedCount(): number {
+    return this.myApplications.filter(a => a.status === 'ACCEPTED').length;
+  }
+
+  canWithdraw(clubId: number): boolean {
+    const app = this.getApplication(clubId);
+    return app?.status === 'PENDING'; // only pending can be withdrawn
+  }
 }

@@ -79,4 +79,7 @@ export class AuthService {
   getToken(): string | null {
     return this.isBrowser ? localStorage.getItem('campushub_token') : null;
   }
+  get isResponsableClub(): boolean {
+  return this.currentUser?.roles.includes('RESPONSABLE_CLUB') ?? false;
+}
 }

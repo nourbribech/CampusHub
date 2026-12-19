@@ -1,11 +1,17 @@
 <div class="min-h-screen bg-gray-50">
-  <app-header titre="Mes Demandes 📋" sousTitre="Suivez l'état de toutes vos demandes administratives"
+  <app-header titre="Mes Demandes" sousTitre="Suivez l'état de toutes vos demandes administratives"
     [retourRoute]="'/etudiant/dashboard'">
-    <button (click)="ouvrirNouvelleDemandeModal()"
-      class="px-6 py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-lg font-semibold hover:shadow-lg transition">
-      ➕ Nouvelle demande
-    </button>
   </app-header>
+
+  <div class="px-8 pt-4 flex justify-end">
+    <button (click)="ouvrirNouvelleDemandeModal()"
+      class="px-6 py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-lg font-semibold hover:shadow-lg transition flex items-center gap-2">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+      </svg>
+      Nouvelle demande
+    </button>
+  </div>
 
   <div class="p-8">
     <!-- Stats -->
@@ -16,34 +22,50 @@
             <p class="text-sm text-gray-600 mb-1">Total</p>
             <p class="text-3xl font-bold text-gray-900">{{ demandes.length }}</p>
           </div>
-          <div class="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center text-2xl">📊</div>
+          <div class="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+            </svg>
+          </div>
         </div>
       </div>
       <div class="bg-white rounded-lg border border-gray-200 p-5 hover:shadow-md transition">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm text-gray-600 mb-1">En attente</p>
-            <p class="text-3xl font-bold text-yellow-600">{{ countByStatus('PENDING') }}</p>
+            <p class="text-3xl font-bold text-yellow-600">{{ countByStatus('EN_ATTENTE') }}</p>
           </div>
-          <div class="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center text-2xl">⏳</div>
+          <div class="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
         </div>
       </div>
       <div class="bg-white rounded-lg border border-gray-200 p-5 hover:shadow-md transition">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm text-gray-600 mb-1">Approuvées</p>
-            <p class="text-3xl font-bold text-green-600">{{ countByStatus('APPROVED') }}</p>
+            <p class="text-3xl font-bold text-green-600">{{ countByStatus('APPROUVE') }}</p>
           </div>
-          <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-2xl">✅</div>
+          <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
         </div>
       </div>
       <div class="bg-white rounded-lg border border-gray-200 p-5 hover:shadow-md transition">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm text-gray-600 mb-1">Rejetées</p>
-            <p class="text-3xl font-bold text-red-600">{{ countByStatus('REJECTED') }}</p>
+            <p class="text-3xl font-bold text-red-600">{{ countByStatus('REJETE') }}</p>
           </div>
-          <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center text-2xl">❌</div>
+          <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
         </div>
       </div>
     </div>
@@ -55,13 +77,61 @@
 
     <div *ngIf="!loading">
       <div *ngIf="demandes.length === 0" class="bg-white rounded-xl border border-gray-200 p-16 text-center">
-        <div class="text-6xl mb-4">📭</div>
+        <div class="flex justify-center mb-4">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8m-18 8h18a2 2 0 002-2V8a2 2 0 00-2-2H3a2 2 0 00-2 2v6a2 2 0 002 2z"/>
+          </svg>
+        </div>
         <h3 class="text-xl font-bold text-gray-900 mb-2">Aucune demande</h3>
         <p class="text-gray-600 mb-6">Vous n'avez encore soumis aucune demande administrative.</p>
         <button (click)="ouvrirNouvelleDemandeModal()"
           class="bg-primary text-white px-8 py-3 rounded-lg font-semibold hover:bg-opacity-90 transition inline-flex items-center gap-2">
-          ➕ Créer ma première demande
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          Créer ma première demande
         </button>
+      </div>
+
+      <div *ngIf="showNewDemandeForm"
+        class="bg-white rounded-xl border border-gray-200 p-6 mb-6 shadow-sm">
+        <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          Nouvelle demande
+        </h3>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Type de demande</label>
+            <select [(ngModel)]="newDemandeType"
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+              <option value="">-- Choisir un type --</option>
+              <option value="CERTIFICAT">Certificat de scolarité</option>
+              <option value="REMBOURSEMENT">Remboursement</option>
+              <option value="MATERIEL">Matériel</option>
+              <option value="RESERVATION_SALLE">Réservation de salle</option>
+              <option value="OTHER">Autre</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Détail</label>
+            <textarea [(ngModel)]="newDemandeDetail" rows="3"
+              placeholder="Décrivez votre demande..."
+              class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none">
+            </textarea>
+          </div>
+          <div class="flex gap-3">
+            <button (click)="soumettreNouvelledEmande()"
+              class="px-6 py-2 bg-gradient-to-r from-primary to-secondary text-white rounded-lg font-semibold hover:shadow-md transition text-sm">
+              Soumettre
+            </button>
+            <button (click)="ouvrirNouvelleDemandeModal()"
+              class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition text-sm">
+              Annuler
+            </button>
+          </div>
+        </div>
       </div>
 
       <div *ngIf="demandes.length > 0" class="space-y-4">
@@ -81,13 +151,21 @@
 
               <div class="flex flex-wrap gap-4 text-sm text-gray-500">
                 <span class="flex items-center gap-1">
-                  📅 Soumise le {{ demande.submittedAt | date:'dd/MM/yyyy à HH:mm' }}
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                  </svg>
+                  Soumise le {{ demande.submittedAt | date:'dd/MM/yyyy à HH:mm' }}
                 </span>
               </div>
 
               <div *ngIf="demande.statut === 'REJETE' && demande.commentaireAdmin"
                 class="mt-4 bg-red-50 border border-red-200 rounded-lg p-4">
-                <p class="text-sm font-semibold text-red-900 mb-1">Commentaire de l'administration :</p>
+                <p class="text-sm font-semibold text-red-900 mb-1 flex items-center gap-1">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                  </svg>
+                  Commentaire de l'administration :
+                </p>
                 <p class="text-sm text-red-700">{{ demande.commentaireAdmin }}</p>
               </div>
             </div>

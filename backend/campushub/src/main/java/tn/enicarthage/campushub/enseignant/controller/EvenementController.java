@@ -51,7 +51,8 @@ public class EvenementController {
     public ResponseEntity<EvenementDto> createEvenement(@RequestBody EvenementDto dto) {
         log.info("POST /api/v1/evenements");
 
-        User organisateur = userService.getUserById(Long.parseLong(dto.getOrganisateurId()))
+        // ✅ was: Long.parseLong(dto.getOrganisateurId()) — now nested object
+        User organisateur = userService.getUserById(dto.getOrganisateur().getId())
                 .orElseThrow(() -> new RuntimeException("Organisateur non trouvé"));
 
         Evenement evenement = new Evenement();
@@ -95,7 +96,7 @@ public class EvenementController {
 
     private EvenementDto convertToDto(Evenement e) {
         EvenementDto dto = new EvenementDto();
-        dto.setId(e.getId().toString());
+        dto.setId(e.getId());                        // ✅ was .toString(), now Long
         dto.setTitre(e.getTitre());
         dto.setDescription(e.getDescription());
         dto.setDateDebut(e.getDateDebut());
@@ -103,9 +104,18 @@ public class EvenementController {
         dto.setLieu(e.getLieu());
         dto.setNbParticipantsMax(e.getNbParticipantsMax());
         dto.setStatut(e.getStatut().name());
-        dto.setOrganisateurId(e.getOrganisateur().getId().toString());
         dto.setImageUrl(e.getImageUrl());
         dto.setCreatedAt(e.getCreatedAt());
+
+        // ✅ was: dto.setOrganisateurId(e.getOrganisateur().getId().toString())
+        if (e.getOrganisateur() != null) {
+            EvenementDto.OrganisateurDto org = new EvenementDto.OrganisateurDto();
+            org.setId(e.getOrganisateur().getId());
+            org.setNom(e.getOrganisateur().getNom());
+            org.setPrenom(e.getOrganisateur().getPrenom());
+            dto.setOrganisateur(org);
+        }
+
         return dto;
     }
 }

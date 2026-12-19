@@ -3,7 +3,9 @@ package tn.enicarthage.campushub.student.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import tn.enicarthage.campushub.enseignant.dto.EvenementDto;
 import tn.enicarthage.campushub.enseignant.model.Evenement;
+import tn.enicarthage.campushub.shared.model.User;
 import tn.enicarthage.campushub.student.service.EventService;
 
 import java.time.LocalDateTime;
@@ -17,8 +19,18 @@ public class StudentEvenementController {
     private final EventService eventService;
 
     @GetMapping
-    public ResponseEntity<List<Evenement>> getAllEvenements() {
+    public ResponseEntity<List<EvenementDto>> getAllEvenements() {
         return ResponseEntity.ok(eventService.getApprovedEvents());
+    }
+
+    @GetMapping("/approved")
+    public ResponseEntity<List<EvenementDto>> getApproved() {
+        return ResponseEntity.ok(eventService.getApprovedEvents());
+    }
+
+    @GetMapping("/my-registrations")
+    public ResponseEntity<List<Evenement>> myRegistrations() {
+        return ResponseEntity.ok(eventService.getMyRegistrations());
     }
 
     @GetMapping("/{id}")
@@ -47,13 +59,20 @@ public class StudentEvenementController {
         return ResponseEntity.ok(eventService.submitEvent(
                 titre, description, lieu, dateDebut, dateFin, nbParticipantsMax));
     }
-
-    @GetMapping("/my-registrations")
-    public ResponseEntity<List<Evenement>> myRegistrations() {
-        return ResponseEntity.ok(eventService.getMyRegistrations());
+    @GetMapping("/mes-evenements")
+    public ResponseEntity<List<EvenementDto>> getMesEvenements() {
+        User user = eventService.getCurrentUser(); // expose this method
+        return ResponseEntity.ok(eventService.getMesEvenements(user.getId()));
     }
-    @GetMapping("/approved")
-    public ResponseEntity<List<Evenement>> getApproved() {
-        return ResponseEntity.ok(eventService.getApprovedEvents());
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteEvenement(@PathVariable Long id) {
+        eventService.deleteMyEvent(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/annuler")
+    public ResponseEntity<String> annulerEvenement(@PathVariable Long id) {
+        return ResponseEntity.ok(eventService.annulerMyEvent(id));
     }
 }

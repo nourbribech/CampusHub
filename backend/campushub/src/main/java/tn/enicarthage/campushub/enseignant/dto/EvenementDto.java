@@ -3,9 +3,10 @@ package tn.enicarthage.campushub.enseignant.dto;
 import lombok.Data;
 import java.time.LocalDateTime;
 
+
 @Data
 public class EvenementDto {
-    private String id;
+    private Long id;
     private String titre;
     private String description;
     private LocalDateTime dateDebut;
@@ -13,7 +14,15 @@ public class EvenementDto {
     private String lieu;
     private Integer nbParticipantsMax;
     private String statut;
-    private String organisateurId;
+    private OrganisateurDto organisateur; // ✅ nested, matches frontend
     private String imageUrl;
     private LocalDateTime createdAt;
+    private Integer registeredCount;
+    @Data
+    public static class OrganisateurDto {
+        private Long id;
+        private String nom;
+        private String prenom;
+    }
+
 }

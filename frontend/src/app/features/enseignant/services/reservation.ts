@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { environment } from '../../../../environments/environment';
 
 export interface Salle {
   id: string;
@@ -51,7 +50,7 @@ export interface CreateReservationDto {
   providedIn: 'root'
 })
 export class ReservationService {
-  private apiUrl = environment.apiUrl;
+  private apiUrl = '/api/v1';  // relative so it goes through proxy.conf.json
 
   constructor(private http: HttpClient) { }
 

@@ -4,7 +4,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
+import tn.enicarthage.campushub.admin.model.DemandeAdmin;
 import tn.enicarthage.campushub.admin.repository.ClubRepository;
+import tn.enicarthage.campushub.admin.repository.DemandeAdminRepository;
 import tn.enicarthage.campushub.enseignant.model.DemandeDocument;
 import tn.enicarthage.campushub.enseignant.model.Evenement;
 import tn.enicarthage.campushub.enseignant.model.Reservation;
@@ -39,7 +41,7 @@ public class DataInitializer implements CommandLineRunner {
     private final ClubRepository clubRepository;
     private final ClubApplicationRepository clubApplicationRepository;
     private final EventRegistrationRepository eventRegistrationRepository;
-
+    private final DemandeAdminRepository demandeAdminRepository;
     @Override
     public void run(String... args) {
         log.info("🚀 Initialisation des données ENICarthage...");
@@ -101,7 +103,7 @@ public class DataInitializer implements CommandLineRunner {
         createUser("Jaziri", "Omar", "omar.jaziri@enicarthage.tn", "etudiant123",
                 List.of(User.Role.ETUDIANT, User.Role.RESPONSABLE_CLUB), "Informatique");
 
-        // Triple-role: ETUDIANT + RESPONSABLE_CLUB + ENSEIGNANT (assistant / monitor hybrid)
+        // Triple-role: ETUDIANT + RESPONSABLE_CLUB
         createUser("Sfar", "Lina", "lina.sfar@enicarthage.tn", "multi123",
                 List.of(User.Role.ETUDIANT, User.Role.RESPONSABLE_CLUB),
                 "Informatique");
@@ -445,6 +447,7 @@ public class DataInitializer implements CommandLineRunner {
         demandeDocumentService.createDemande(d);
     }
 
+
     // =========================================================================
     // CLUBS — 3 clubs covering all statuses + ClubApplications
     // =========================================================================
@@ -458,7 +461,20 @@ public class DataInitializer implements CommandLineRunner {
         User nour    = findUser("nour.trabelsi@enicarthage.tn");
         User yassine = findUser("yassine.msaada@enicarthage.tn");
 
-        // ACTIF — main club with members
+        // ── Create new responsables for the new clubs ─────────────────────────
+        createUser("Karoui", "Mehdi", "mehdi.karoui@enicarthage.tn", "etudiant123",
+                List.of(User.Role.ETUDIANT, User.Role.RESPONSABLE_CLUB), "Génie Industriel");
+        createUser("Belhaj", "Salma", "salma.belhaj@enicarthage.tn", "etudiant123",
+                List.of(User.Role.ETUDIANT, User.Role.RESPONSABLE_CLUB), "Mécatronique");
+        createUser("Ayari", "Rami", "rami.ayari@enicarthage.tn", "etudiant123",
+                List.of(User.Role.ETUDIANT, User.Role.RESPONSABLE_CLUB), "Informatique");
+
+        User mehdi = findUser("mehdi.karoui@enicarthage.tn");
+        User salma = findUser("salma.belhaj@enicarthage.tn");
+        User rami  = findUser("rami.ayari@enicarthage.tn");
+
+        // ── ACTIF clubs ───────────────────────────────────────────────────────
+
         Club clubInfo = new Club();
         clubInfo.setNom("Club Informatique ENI");
         clubInfo.setDescription("Club dédié aux projets logiciels, hackathons et veille technologique.");
@@ -469,47 +485,124 @@ public class DataInitializer implements CommandLineRunner {
         clubInfo.setStatut(Club.Statut.ACTIF);
         Club savedClubInfo = clubRepository.save(clubInfo);
 
-        // EN_ATTENTE — new club waiting for admin approval
         Club clubRobo = new Club();
         clubRobo.setNom("Club Robotique & IA");
         clubRobo.setDescription("Club orienté robotique, intelligence artificielle et systèmes embarqués.");
         clubRobo.setCategorie("Tech");
         clubRobo.setResponsable("Lina Sfar");
-        clubRobo.setNombreMembres(0);
+        clubRobo.setNombreMembres(8);
         clubRobo.setHeadId(lina.getId());
-        clubRobo.setStatut(Club.Statut.EN_ATTENTE);
+        clubRobo.setStatut(Club.Statut.ACTIF); // ✅ promoted to ACTIF
         Club savedClubRobo = clubRepository.save(clubRobo);
 
-        // SUSPENDU — example of a suspended club
+        Club clubGreen = new Club();
+        clubGreen.setNom("Club Développement Durable");
+        clubGreen.setDescription("Initiatives écologiques, sensibilisation environnementale et projets durables sur le campus.");
+        clubGreen.setCategorie("Environnement");
+        clubGreen.setResponsable("Mehdi Karoui");
+        clubGreen.setNombreMembres(6);
+        clubGreen.setHeadId(mehdi.getId());
+        clubGreen.setStatut(Club.Statut.ACTIF);
+        Club savedClubGreen = clubRepository.save(clubGreen);
+
+        Club clubArts = new Club();
+        clubArts.setNom("Club Arts & Culture");
+        clubArts.setDescription("Théâtre, musique, cinéma et expression artistique pour les étudiants ENICarthage.");
+        clubArts.setCategorie("Culture");
+        clubArts.setResponsable("Salma Belhaj");
+        clubArts.setNombreMembres(9);
+        clubArts.setHeadId(salma.getId());
+        clubArts.setStatut(Club.Statut.ACTIF);
+        Club savedClubArts = clubRepository.save(clubArts);
+
+        Club clubEntrepreneuriat = new Club();
+        clubEntrepreneuriat.setNom("Club Entrepreneuriat ENI");
+        clubEntrepreneuriat.setDescription("Startups, pitchs, mentorat et réseau professionnel pour les entrepreneurs en herbe.");
+        clubEntrepreneuriat.setCategorie("Business");
+        clubEntrepreneuriat.setResponsable("Rami Ayari");
+        clubEntrepreneuriat.setNombreMembres(15);
+        clubEntrepreneuriat.setHeadId(rami.getId());
+        clubEntrepreneuriat.setStatut(Club.Statut.ACTIF);
+        Club savedClubEntrepreneuriat = clubRepository.save(clubEntrepreneuriat);
+
+        // ── EN_ATTENTE — awaiting admin approval ──────────────────────────────
+        Club clubSport = new Club();
+        clubSport.setNom("Club Sport & Bien-être");
+        clubSport.setDescription("Football, basketball, yoga et activités sportives pour tous les étudiants.");
+        clubSport.setCategorie("Sport");
+        clubSport.setResponsable("Yassine Msaada");
+        clubSport.setNombreMembres(0);
+        clubSport.setHeadId(yassine.getId());
+        clubSport.setStatut(Club.Statut.EN_ATTENTE);
+        Club savedClubSport = clubRepository.save(clubSport);
+
+        // ── SUSPENDU ──────────────────────────────────────────────────────────
         Club clubCulture = new Club();
-        clubCulture.setNom("Club Culturel & Arts");
-        clubCulture.setDescription("Club d'expression artistique — suspendu pour inactivité.");
+        clubCulture.setNom("Club Débat & Éloquence");
+        clubCulture.setDescription("Club de débat suspendu pour inactivité prolongée.");
         clubCulture.setCategorie("Culture");
         clubCulture.setResponsable("Non assigné");
-        clubCulture.setNombreMembres(3);
+        clubCulture.setNombreMembres(2);
         clubCulture.setStatut(Club.Statut.SUSPENDU);
         Club savedClubCulture = clubRepository.save(clubCulture);
 
-        // ── ClubApplications ──────────────────────────────────────────────────
+        // ── ClubApplications — realistic coverage ─────────────────────────────
 
-        // ahmed — ACCEPTED into Club Informatique
+        // ahmed: ACCEPTED in Club Informatique, REJECTED from Club Culture
         saveApplication(ahmed.getId(), savedClubInfo.getId(),
                 ApplicationStatus.ACCEPTED, "Passionné de développement web et mobile.");
-
-        // nour — PENDING for Club Informatique
-        saveApplication(nour.getId(), savedClubInfo.getId(),
-                ApplicationStatus.PENDING, "Intéressée par les projets IoT et embarqué.");
-
-        // yassine — PENDING for Club Robotique (new club, not yet approved)
-        saveApplication(yassine.getId(), savedClubRobo.getId(),
-                ApplicationStatus.PENDING, "Étudiant en GI, passionné de robotique.");
-
-        // ahmed — REJECTED from Club Culture (edge case: rejection path)
         saveApplication(ahmed.getId(), savedClubCulture.getId(),
                 ApplicationStatus.REJECTED, "Demande faite par erreur.");
 
+        // nour: PENDING in Club Informatique, PENDING in Club Arts
+        saveApplication(nour.getId(), savedClubInfo.getId(),
+                ApplicationStatus.PENDING, "Intéressée par les projets IoT et embarqué.");
+        saveApplication(nour.getId(), savedClubArts.getId(),
+                ApplicationStatus.PENDING, "Passionnée de théâtre et d'expression artistique.");
+
+        // yassine: PENDING in Club Robotique, ACCEPTED in Club Entrepreneuriat
+        saveApplication(yassine.getId(), savedClubRobo.getId(),
+                ApplicationStatus.PENDING, "Étudiant en GI, passionné de robotique.");
+        saveApplication(yassine.getId(), savedClubEntrepreneuriat.getId(),
+                ApplicationStatus.ACCEPTED, "Je veux lancer ma startup dans le domaine de l'IoT.");
+
+        // omar: ACCEPTED in Club Entrepreneuriat (multi-role testing)
+        saveApplication(omar.getId(), savedClubEntrepreneuriat.getId(),
+                ApplicationStatus.ACCEPTED, "Expérience en gestion de projets et développement.");
+
         log.info("✅ {} clubs créés, {} candidatures créées",
                 clubRepository.count(), clubApplicationRepository.count());
+    }
+    private void createDemandesAdmin() {
+        log.info("📝 Création des demandes admin...");
+
+        User ahmed   = findUser("ahmed.benali@enicarthage.tn");
+        User nour    = findUser("nour.trabelsi@enicarthage.tn");
+        User omar    = findUser("omar.jaziri@enicarthage.tn");
+        User yassine = findUser("yassine.msaada@enicarthage.tn");
+
+        // Ahmed — full lifecycle coverage
+        createDemandeAdmin(ahmed, DemandeAdmin.Type.CERTIFICAT,    DemandeAdmin.Statut.EN_ATTENTE, null);
+        createDemandeAdmin(ahmed, DemandeAdmin.Type.REMBOURSEMENT, DemandeAdmin.Statut.APPROUVE,   "Remboursement validé.");
+        createDemandeAdmin(ahmed, DemandeAdmin.Type.MATERIEL,      DemandeAdmin.Statut.REJETE,     "Stock épuisé ce semestre.");
+        createDemandeAdmin(ahmed, DemandeAdmin.Type.OTHER,         DemandeAdmin.Statut.EN_ATTENTE, "Demande en cours d'examen.");
+
+        // Other students
+        createDemandeAdmin(nour,    DemandeAdmin.Type.CERTIFICAT,        DemandeAdmin.Statut.EN_ATTENTE, null);
+        createDemandeAdmin(omar,    DemandeAdmin.Type.RESERVATION_SALLE, DemandeAdmin.Statut.APPROUVE,   "Salle 22 réservée.");
+        createDemandeAdmin(yassine, DemandeAdmin.Type.REMBOURSEMENT,     DemandeAdmin.Statut.REJETE,     "Justificatif manquant.");
+
+        log.info("✅ {} demandes admin créées", demandeAdminRepository.count());
+    }
+
+    private void createDemandeAdmin(User student, DemandeAdmin.Type type,
+                                    DemandeAdmin.Statut statut, String commentaire) {
+        DemandeAdmin d = new DemandeAdmin();
+        d.setStudentId(student.getId());
+        d.setType(type);
+        d.setStatut(statut);
+        d.setCommentaireAdmin(commentaire);
+        demandeAdminRepository.save(d);
     }
 
     private void saveApplication(Long studentId, Long clubId,

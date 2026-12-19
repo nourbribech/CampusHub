@@ -14,4 +14,5 @@ public interface EventRegistrationRepository
     Optional<EventRegistration> findByStudentIdAndEventId(
             Long studentId, Long eventId);
     boolean existsByStudentIdAndEventId(Long studentId, Long eventId);
+    long countByEventId(Long eventId);
 }

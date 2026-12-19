@@ -1,0 +1,148 @@
+<div class="min-h-screen bg-gray-50">
+  <app-header titre="Mon Club" sousTitre="Gérez les candidatures et les membres de votre club"
+    [retourRoute]="'/etudiant/dashboard'">
+  </app-header>
+
+  <div class="p-8">
+    <div *ngIf="loading" class="flex justify-center items-center h-64">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+    </div>
+
+    <div *ngIf="!loading">
+
+      <!-- No club found -->
+      <div *ngIf="!club" class="bg-white rounded-xl border border-gray-200 p-16 text-center">
+        <div class="flex justify-center mb-4">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </div>
+        <h3 class="text-xl font-bold text-gray-900 mb-2">Aucun club assigné</h3>
+        <p class="text-gray-600">Vous n'êtes pas encore responsable d'un club actif.</p>
+      </div>
+
+      <div *ngIf="club">
+        <!-- Club info card -->
+        <div class="bg-white rounded-xl border border-gray-200 p-6 mb-8">
+          <div class="flex items-start gap-4">
+            <div class="w-16 h-16 bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center text-white font-bold text-2xl">
+              {{ club.nom.charAt(0) }}
+            </div>
+            <div class="flex-1">
+              <div class="flex items-center gap-3 mb-1">
+                <h2 class="text-2xl font-bold text-gray-900">{{ club.nom }}</h2>
+                <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-semibold">
+                  {{ club.statut }}
+                </span>
+              </div>
+              <p *ngIf="club.categorie" class="text-primary font-semibold text-sm mb-2">{{ club.categorie }}</p>
+              <p *ngIf="club.description" class="text-gray-600 text-sm">{{ club.description }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+          <div class="bg-white rounded-lg border border-gray-200 p-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-sm text-gray-600 mb-1">En attente</p>
+                <p class="text-3xl font-bold text-yellow-600">{{ getPendingCount() }}</p>
+              </div>
+              <div class="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg border border-gray-200 p-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-sm text-gray-600 mb-1">Acceptées</p>
+                <p class="text-3xl font-bold text-green-600">{{ getAcceptedCount() }}</p>
+              </div>
+              <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg border border-gray-200 p-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-sm text-gray-600 mb-1">Rejetées</p>
+                <p class="text-3xl font-bold text-red-600">{{ getRejectedCount() }}</p>
+              </div>
+              <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Applications list -->
+        <div class="bg-white rounded-xl border border-gray-200">
+          <div class="p-6 border-b border-gray-200">
+            <h2 class="text-xl font-bold text-gray-900">Candidatures reçues</h2>
+          </div>
+
+          <div *ngIf="applications.length === 0" class="p-16 text-center">
+            <div class="flex justify-center mb-4">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8m-18 8h18a2 2 0 002-2V8a2 2 0 00-2-2H3a2 2 0 00-2 2v6a2 2 0 002 2z"/>
+              </svg>
+            </div>
+            <p class="text-gray-600">Aucune candidature reçue pour l'instant.</p>
+          </div>
+
+          <div *ngIf="applications.length > 0" class="divide-y divide-gray-100">
+            <div *ngFor="let app of applications" class="p-6 hover:bg-gray-50 transition">
+              <div class="flex items-start justify-between gap-4">
+                <div class="flex-1">
+                  <div class="flex items-center gap-3 mb-2">
+                    <div class="w-9 h-9 bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center text-white font-bold text-sm">
+                      {{ app.studentId }}
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold"
+                      [ngClass]="getStatusClass(app.status)">
+                      {{ getStatusLabel(app.status) }}
+                    </span>
+                  </div>
+                  <p *ngIf="app.motivation" class="text-gray-600 text-sm italic">
+                    "{{ app.motivation }}"
+                  </p>
+                </div>
+
+                <!-- Action buttons — only for PENDING -->
+                <div *ngIf="app.status === 'PENDING'" class="flex gap-2 shrink-0">
+                  <button
+                    (click)="reviewApplication(app.id!, 'accept')"
+                    [disabled]="actionLoading === app.id"
+                    class="px-4 py-2 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600 transition text-sm disabled:opacity-50 flex items-center gap-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    {{ actionLoading === app.id ? '...' : 'Accepter' }}
+                  </button>
+                  <button
+                    (click)="reviewApplication(app.id!, 'reject')"
+                    [disabled]="actionLoading === app.id"
+                    class="px-4 py-2 bg-red-500 text-white rounded-lg font-semibold hover:bg-red-600 transition text-sm disabled:opacity-50 flex items-center gap-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                    {{ actionLoading === app.id ? '...' : 'Rejeter' }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

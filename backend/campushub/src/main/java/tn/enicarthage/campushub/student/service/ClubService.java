@@ -108,4 +108,22 @@ public class ClubService {
 
         return clubRepository.save(club);
     }
+    public String withdrawApplication(Long clubId) {
+        User user = getCurrentUser();
+        ClubApplication application = applicationRepository
+                .findByStudentIdAndClubId(user.getId(), clubId)
+                .orElseThrow(() -> new RuntimeException("Candidature introuvable"));
+
+        if (application.getStatus() != ApplicationStatus.PENDING) {
+            throw new RuntimeException("Seules les candidatures en attente peuvent être retirées");
+        }
+
+        applicationRepository.delete(application);
+        return "Candidature retirée";
+    }
+    public Club getMyClub() {
+        User user = getCurrentUser();
+        return clubRepository.findByHeadId(user.getId())
+                .orElseThrow(() -> new RuntimeException("Aucun club assigné"));
+    }
 }

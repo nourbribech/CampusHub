@@ -4,6 +4,8 @@
     <p class="text-gray-400 text-sm mt-1">Traitez les demandes des étudiants et clubs</p>
   </div>
 
+  <p *ngIf="error" class="bg-red-50 text-red-600 text-sm px-4 py-3 rounded-xl">{{ error }}</p>
+
   <!-- Tabs -->
   <div class="flex gap-2 bg-gray-100 p-1 rounded-xl w-fit">
     <button *ngFor="let tab of ['tous', 'en_attente', 'approuve', 'rejete']"

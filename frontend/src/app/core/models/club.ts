@@ -13,7 +13,7 @@ export interface ClubApplication {
   studentId: number;
   clubId: number;
   motivation: string;
-  statut: 'EN_ATTENTE' | 'APPROUVE' | 'REJETE';
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
   dateDemande?: string;
 }
 

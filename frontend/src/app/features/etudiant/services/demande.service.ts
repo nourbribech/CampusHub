@@ -12,8 +12,9 @@ export class DemandeService {
   constructor(private http: HttpClient) {}
 
   submitRequest(request: Partial<Demande>): Observable<Demande> {
-    return this.http.post<Demande>(this.apiUrl, request);
-  }
+  const body = { type: request.type, message: request.detail };
+  return this.http.post<Demande>(this.apiUrl, body);
+}
 
   getMyRequests(): Observable<Demande[]> {
     return this.http.get<Demande[]>(`${this.apiUrl}/my`);

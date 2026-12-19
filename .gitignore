@@ -33,3 +33,10 @@ build/
 .vscode/
 
 src/main/resources/application.properties
+### Logs / build output ###
+logs/
+*.log
+*.log.*.gz
+backend/out/
+frontend/dist/
+node_modules/

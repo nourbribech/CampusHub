@@ -1,5 +1,6 @@
 package tn.enicarthage.campushub.student.service;
 
+import tn.enicarthage.campushub.enseignant.dto.EvenementDto;
 import tn.enicarthage.campushub.enseignant.model.Evenement;
 import tn.enicarthage.campushub.enseignant.repository.EvenementRepository;
 import tn.enicarthage.campushub.shared.model.User;
@@ -21,15 +22,43 @@ public class EventService {
     private final EventRegistrationRepository registrationRepository;
     private final UserRepository userRepository;
 
-    private User getCurrentUser() {
-        String email = SecurityContextHolder.getContext()
-                .getAuthentication().getName();
+    public User getCurrentUser() {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
         return userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
     }
 
-    public List<Evenement> getApprovedEvents() {
-        return evenementRepository.findByStatut(Evenement.Statut.OUVERT);
+    // ✅ Replaces the old getApprovedEvents() that returned List<Evenement>
+    public List<EvenementDto> getApprovedEvents() {
+        return evenementRepository.findByStatut(Evenement.Statut.OUVERT).stream()
+                .map(e -> {
+                    EvenementDto dto = mapToDto(e);
+                    long count = registrationRepository.countByEventId(e.getId()); // ✅ was eventRegistrationRepository
+                    dto.setRegisteredCount((int) count);
+                    return dto;
+                })
+                .toList();
+    }
+
+    // ✅ mapToDto — add this, was missing entirely
+    private EvenementDto mapToDto(Evenement e) {
+        EvenementDto dto = new EvenementDto();
+        dto.setId(e.getId());
+        dto.setTitre(e.getTitre());
+        dto.setDescription(e.getDescription());
+        dto.setLieu(e.getLieu());
+        dto.setDateDebut(e.getDateDebut());
+        dto.setDateFin(e.getDateFin());
+        dto.setNbParticipantsMax(e.getNbParticipantsMax());
+        dto.setStatut(e.getStatut().name());
+        if (e.getOrganisateur() != null) {
+            EvenementDto.OrganisateurDto org = new EvenementDto.OrganisateurDto();
+            org.setId(e.getOrganisateur().getId());
+            org.setNom(e.getOrganisateur().getNom());
+            org.setPrenom(e.getOrganisateur().getPrenom());
+            dto.setOrganisateur(org);
+        }
+        return dto;
     }
 
     public Evenement getEvent(Long id) {
@@ -49,7 +78,7 @@ public class EventService {
             throw new RuntimeException("Already registered");
         }
 
-        long registered = registrationRepository.findByEventId(eventId).size();
+        long registered = registrationRepository.countByEventId(eventId); // ✅ use count instead of .size()
         if (registered >= event.getNbParticipantsMax()) {
             throw new RuntimeException("Event is full");
         }
@@ -98,5 +127,43 @@ public class EventService {
                 .stream()
                 .map(r -> getEvent(r.getEventId()))
                 .toList();
+    }
+    public List<EvenementDto> getMesEvenements(Long organisateurId) {
+        return evenementRepository.findByOrganisateurId(organisateurId)
+                .stream()
+                .map(e -> {
+                    EvenementDto dto = mapToDto(e);
+                    long count = registrationRepository.countByEventId(e.getId());
+                    dto.setRegisteredCount((int) count);
+                    return dto;
+                })
+                .toList();
+    }
+
+    public void deleteMyEvent(Long eventId) {
+        User user = getCurrentUser();
+        Evenement event = getEvent(eventId);
+        if (!event.getOrganisateur().getId().equals(user.getId())) {
+            throw new RuntimeException("Non autorisé");
+        }
+        if (event.getStatut() != Evenement.Statut.EN_ATTENTE) {
+            throw new RuntimeException("Seuls les événements en attente peuvent être supprimés");
+        }
+        evenementRepository.deleteById(eventId);
+    }
+
+    public String annulerMyEvent(Long eventId) {
+        User user = getCurrentUser();
+        Evenement event = getEvent(eventId);
+        if (!event.getOrganisateur().getId().equals(user.getId())) {
+            throw new RuntimeException("Non autorisé");
+        }
+        if (event.getStatut() != Evenement.Statut.OUVERT &&
+                event.getStatut() != Evenement.Statut.PLEIN) {
+            throw new RuntimeException("Seuls les événements approuvés peuvent être annulés");
+        }
+        event.setStatut(Evenement.Statut.ANNULE);
+        evenementRepository.save(event);
+        return "Événement annulé";
     }
 }
