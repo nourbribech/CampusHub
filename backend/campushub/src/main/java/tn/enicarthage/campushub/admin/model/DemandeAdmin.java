@@ -50,7 +50,12 @@ public class DemandeAdmin {
         REMBOURSEMENT,
         MATERIEL,
         RESERVATION_SALLE,  // covers student's ROOM_BOOKING
-        OTHER
+        OTHER,
+        // Teacher request types (from yassmin-backend)
+        WORK_CERTIFICATE,
+        PAYSLIP,
+        LEAVE_REQUEST,
+        TEACHING_MATERIAL
     }
 
     public enum Statut {

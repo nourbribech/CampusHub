@@ -50,10 +50,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/**", "/error").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/enseignant/**", "/api/v1/salles/**").hasRole("ENSEIGNANT")
+                        .requestMatchers("/api/v1/requests/**").hasAnyRole("ETUDIANT", "RESPONSABLE_CLUB", "ENSEIGNANT")
                         .requestMatchers(
                                 "/api/v1/clubs/**",
                                 "/api/v1/events/**",
-                                "/api/v1/requests/**",
                                 "/api/v1/student/**"
                         ).hasAnyRole("ETUDIANT", "RESPONSABLE_CLUB")
                         .anyRequest().authenticated()
